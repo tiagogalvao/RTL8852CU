@@ -4057,7 +4057,6 @@ void rtw_reordering_ctrl_timeout_handler(void *pcontext)
 }
 #endif /* defined(CONFIG_80211N_HT) && defined(CONFIG_RECV_REORDERING_CTRL) */
 
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(2, 6, 24))
 int recv_frame_monitor(_adapter *padapter, union recv_frame *rframe, struct rtw_recv_pkt *rx_req)
 {
 	int ret = _SUCCESS;
@@ -4103,7 +4102,6 @@ exit:
 
 	return ret;
 }
-#endif
 
 #if 0
 static void recv_set_iseq_before_mpdu_process(union recv_frame *rframe, u16 seq_num, const char *caller)
@@ -4584,9 +4582,7 @@ int recv_func(_adapter *padapter, union recv_frame *rframe)
 #endif
 
 	if (check_fwstate(mlmepriv, WIFI_MONITOR_STATE)) {
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(2, 6, 24))
 		recv_frame_monitor(padapter, rframe);
-#endif
 		ret = _SUCCESS;
 		goto exit;
 	}
@@ -5789,9 +5785,7 @@ exit:
 
 	pmlmepriv = &(prframe->u.hdr.adapter)->mlmepriv;
 	if (check_fwstate(pmlmepriv, WIFI_MONITOR_STATE)) {
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(2, 6, 24))
 			recv_frame_monitor(prframe->u.hdr.adapter, prframe, rx_req);
-#endif
 			rx_state = CORE_RX_FAIL;
 	}
 

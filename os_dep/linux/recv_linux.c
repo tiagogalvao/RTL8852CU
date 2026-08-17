@@ -338,11 +338,7 @@ static int napi_recv(_adapter *padapter, int budget)
 
 #ifdef CONFIG_RTW_GRO
 		if (pregistrypriv->en_gro && !skb_cloned(pskb)) {
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 12, 0))
 			rtw_napi_gro_receive(&padapter->napi, pskb);
-#else
-			if (rtw_napi_gro_receive(&padapter->napi, pskb) != GRO_DROP)
-#endif
 				rx_ok = _TRUE;
 			goto next;
 		}
@@ -372,7 +368,7 @@ int rtw_recv_napi_poll(struct napi_struct *napi, int budget)
 
 	work_done = napi_recv(padapter, budget);
 	if (work_done < budget) {
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(3, 19, 0)) && defined(CONFIG_PCI_HCI)
+#if defined(CONFIG_PCI_HCI)
 		napi_complete_done(napi, work_done);
 #else
 		napi_complete(napi);
@@ -424,13 +420,9 @@ void rtw_os_recv_indicate_pkt(_adapter *padapter, struct sk_buff *pkt,
 		if (!adapter_use_wds(padapter) &&
 		    (MLME_IS_STA(padapter) || MLME_IS_ADHOC(padapter))) {
 			/* Insert NAT2.5 RX here! */
-			#if (LINUX_VERSION_CODE <= KERNEL_VERSION(2, 6, 35))
-			br_port = padapter->pnetdev->br_port;
-			#else
 			rcu_read_lock();
 			br_port = rcu_dereference(padapter->pnetdev->rx_handler_data);
 			rcu_read_unlock();
-			#endif
 
 			if (br_port) {
 				int nat25_handle_frame(_adapter *priv, struct sk_buff *skb);

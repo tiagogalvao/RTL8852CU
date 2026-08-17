@@ -99,21 +99,15 @@
 	#endif
 
 	#if (CONFIG_RTW_ANDROID >= 8)
-		#if (LINUX_VERSION_CODE >= KERNEL_VERSION(3,18,0))
 		#ifndef CONFIG_RTW_WIFI_HAL
 		#define CONFIG_RTW_WIFI_HAL
-		#endif
-		#else
- 		#error "Linux kernel version is too old\n"
 		#endif
 	#endif
 
 	#if (CONFIG_RTW_ANDROID >= 11)
-		#if (LINUX_VERSION_CODE >= KERNEL_VERSION(5,4,0))
 			#ifndef CONFIG_RTW_ANDROID_GKI
 			#define CONFIG_RTW_ANDROID_GKI
 			#endif
-		#endif
 
 		#ifdef CONFIG_RTW_ANDROID_GKI
 			#ifdef CONFIG_ADAPTOR_INFO_CACHING_FILE

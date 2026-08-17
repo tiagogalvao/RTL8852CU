@@ -198,13 +198,6 @@ void rtw_ft_reassoc_event_callback(_adapter *padapter, u8 *pbuf)
 	*	even then DRIVER don't support RIC.
 	* >= v4.17, issue should correct as "100 + ies_len + ric_ies_len".
 	*/
-	#if ((LINUX_VERSION_CODE >= KERNEL_VERSION(4, 11, 0)) && \
-	(LINUX_VERSION_CODE < KERNEL_VERSION(4, 17, 0)))
-		if (!ft_evt_parms.ric_ies_len)
-			ft_evt_parms.ric_ies_len = ft_evt_parms.ies_len;
-		else
-			ft_evt_parms.ric_ies_len += ft_evt_parms.ies_len;
-	#endif
 
 	rtw_ft_lock_set_status(padapter, RTW_FT_AUTHENTICATED_STA);
 	rtw_cfg80211_ft_event(padapter, &ft_evt_parms);
@@ -641,11 +634,6 @@ void rtw_ft_report_evt(_adapter *padapter)
 	*	even then DRIVER don't support RIC.
 	* >= v4.17, issue should correct as "100 + ies_len + ric_ies_len".
 	*/
-	#if ((LINUX_VERSION_CODE >= KERNEL_VERSION(4, 11, 0)) && \
-	(LINUX_VERSION_CODE < KERNEL_VERSION(4, 17, 0)))
-		ft_evt_parms.ric_ies_len = (ft_evt_parms.ies_len <= 100 )?
-			(0):(ft_evt_parms.ies_len - 100);
-	#endif
 
 	rtw_ft_lock_set_status(padapter, RTW_FT_AUTHENTICATED_STA);
 	rtw_cfg80211_ft_event(padapter, &ft_evt_parms);

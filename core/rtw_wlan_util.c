@@ -1940,13 +1940,11 @@ int rtw_check_bcn_info(_adapter *adapter, struct _ADAPTER_LINK *adapter_link,
 			RTW_INFO("CSA : STA mode bw/offset is same as AP\n");
 		}
 
-		#if (LINUX_VERSION_CODE >= KERNEL_VERSION(3, 5, 0))
 		{
 			u8 ht_option = adapter_link->mlmepriv.htpriv.ht_option;
 
 			rtw_cfg80211_ch_switch_notify(adapter, GET_PRIMARY_LINK(adapter), &plmlmeext->chandef, ht_option, 0);
 		}
-		#endif
 
 		/* update RA mask */
 		psta = rtw_get_stainfo(&adapter->stapriv, get_link_bssid(&adapter_link->mlmepriv));

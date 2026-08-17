@@ -75,9 +75,6 @@
 	#define EX_INFO_ARG	T_PID_ARG, CPU_INFO_ARG
 
 	#ifdef RTW_APPEND_LOGLEVEL
-	#if (LINUX_VERSION_CODE < KERNEL_VERSION(2, 6, 31))
-	#define KERN_DEFAULT	""
-	#endif
 
 	/* Log level mapping from driver to Linux kernel */
 	#ifndef RTW_LL_PRINT
@@ -132,9 +129,6 @@
 	#define _dbgdump_dbg_lmt		_dbgdump_lmt
 	#endif /* !RTW_APPEND_LOGLEVEL */
 
-	#if (LINUX_VERSION_CODE < KERNEL_VERSION(2, 6, 24))
-	#define KERN_CONT
-	#endif
 	/*
 	 * _dbgdump_c() default use KERN_CONT flag, so it would not print
 	 * messages with a new line. Usually use it if you want to continue
@@ -145,9 +139,6 @@
 	#define _seqdump seq_printf
 #elif defined(PLATFORM_FREEBSD)
 	#define _dbgdump printf
-	#if (LINUX_VERSION_CODE < KERNEL_VERSION(2, 6, 24))
-	#define KERN_CONT
-	#endif
 	#define _dbgdump_c(fmt, arg...)	printf(KERN_CONT fmt, ##arg)
 	#define _seqdump(sel, fmt, arg...) _dbgdump(fmt, ##arg)
 #endif

@@ -9471,7 +9471,7 @@ void start_clnt_join(_adapter *padapter)
 #endif
 	struct _ADAPTER_LINK *alink = NULL;
 	u8 lidx;
-#if defined(CONFIG_IOCTL_CFG80211) && (LINUX_VERSION_CODE >= KERNEL_VERSION(3, 5, 0))
+#if defined(CONFIG_IOCTL_CFG80211)
 	u8 ht_option = 0;
 #endif
 
@@ -9493,7 +9493,7 @@ void start_clnt_join(_adapter *padapter)
 		rtw_hal_set_hwreg(padapter, HW_VAR_ASIX_IOT, (u8 *)(&iot_flag));
 	}
 
-#if defined(CONFIG_IOCTL_CFG80211) && (LINUX_VERSION_CODE >= KERNEL_VERSION(3, 5, 0))
+#if defined(CONFIG_IOCTL_CFG80211)
 #ifdef CONFIG_80211N_HT
 	ht_option = padapter_link->mlmepriv.htpriv.ht_option;
 #endif
@@ -12175,7 +12175,7 @@ void rtw_join_done_chk_ch(_adapter *adapter, int join_res)
 						rtw_start_bss_hdl_after_chbw_decided(iface, iface_link);
 
 						{
-							#if defined(CONFIG_IOCTL_CFG80211) && (LINUX_VERSION_CODE >= KERNEL_VERSION(3, 5, 0))
+							#if defined(CONFIG_IOCTL_CFG80211)
 							u8 ht_option = 0;
 
 							#ifdef CONFIG_80211N_HT

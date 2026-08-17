@@ -77,9 +77,7 @@
 		#define CONFIG_80211AC_VHT
 	#endif
 	/* Full support for 6G band from kernel version 5.8 */
-	#if LINUX_VERSION_CODE >= KERNEL_VERSION(5, 8, 0)
 		/* #define CONFIG_IEEE80211_BAND_6GHZ 1 */
-	#endif
 #endif
 
 #define CONFIG_BEAMFORMING

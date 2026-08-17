@@ -21,9 +21,7 @@
 
 #include <net/netlink.h>
 #include <net/genetlink.h>
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(3, 7, 0))
 #include <uapi/linux/netlink.h>
-#endif
 
 
 enum nlrtw_cmds {
@@ -109,9 +107,6 @@ static struct genl_ops nlrtw_genl_ops[] = {
 	{
 		.cmd = NLRTW_CMD_CHANNEL_UTILIZATION,
 		.flags = 0,
-#if LINUX_VERSION_CODE < KERNEL_VERSION(5, 2, 0)
-		.policy = nlrtw_genl_policy,
-#endif
 		.doit = nlrtw_ch_util_set,
 		.dumpit = NULL,
 	},
@@ -130,19 +125,13 @@ static struct genl_family nlrtw_genl_family = {
 	.name = "nlrtw_"DRV_NAME,
 	.version = 1,
 	.maxattr = NLRTW_ATTR_MAX,
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(5, 2, 0)
 	.policy = nlrtw_genl_policy,
-#endif
 	.netnsok = true,
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(3, 10, 12)
 	.module = THIS_MODULE,
-#endif
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(3, 13, 0)
 	.ops = nlrtw_genl_ops,
 	.n_ops = ARRAY_SIZE(nlrtw_genl_ops),
 	.mcgrps = nlrtw_genl_mcgrp,
 	.n_mcgrps = ARRAY_SIZE(nlrtw_genl_mcgrp),
-#endif
 };
 
 static inline int nlrtw_multicast(const struct genl_family *family,
@@ -150,11 +139,7 @@ static inline int nlrtw_multicast(const struct genl_family *family,
 				  unsigned int group, gfp_t flags)
 {
 	int ret;
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(3, 13, 0)
 	ret = genlmsg_multicast(&nlrtw_genl_family, skb, portid, group, flags);
-#else
-	ret = genlmsg_multicast(skb, portid, nlrtw_genl_mcgrp[group].id, flags);
-#endif
 	return ret;
 }
 
@@ -565,21 +550,9 @@ int rtw_nlrtw_init(void)
 {
 	int err;
 
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(3, 13, 0)
 	err = genl_register_family(&nlrtw_genl_family);
 	if (err)
 		return err;
-#else
-	err = genl_register_family_with_ops(&nlrtw_genl_family, nlrtw_genl_ops, ARRAY_SIZE(nlrtw_genl_ops));
-	if (err)
-		return err;
-
-	err = genl_register_mc_group(&nlrtw_genl_family, &nlrtw_genl_mcgrp[0]);
-	if (err) {
-		genl_unregister_family(&nlrtw_genl_family);
-		return err;
-	}
-#endif
 	RTW_INFO("[%s] %s\n", __func__, nlrtw_genl_family.name);
 	return 0;
 }

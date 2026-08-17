@@ -279,10 +279,6 @@ struct sitesurvey_parm {
 #endif
 
 #if CONFIG_IEEE80211_BAND_6GHZ
-#if (LINUX_VERSION_CODE < KERNEL_VERSION(5, 10, 0))
-	bool pending_6ghz_scan; /* indicate separate scan for 6GHz channels later */
-	bool split_scan_6ghz; /* indicate if current scan is the second scan for 6GHz */
-#endif
 	bool scan_6ghz_only; /* indicate only 6GHz channels in scan request */
 #endif
 #if defined(CONFIG_RTW_FSM_RRM) || defined(CONFIG_RTW_FSM_BTM)

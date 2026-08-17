@@ -18,8 +18,7 @@
 #include <drv_types.h>
 #include <rtw_mem.h>
 
-#if defined(CONFIG_STACKTRACE) && \
-	(LINUX_VERSION_CODE >= KERNEL_VERSION(5, 2, 0))
+#if defined(CONFIG_STACKTRACE)
 #define STACKTRACE 1
 #define MAX_STACK_TRACE 4
 #endif /* CONFIG_STACKTRACE */

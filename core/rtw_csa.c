@@ -765,7 +765,6 @@ void rtw_ecsa_complete(void *priv, struct rtw_wifi_role_t *role)
 
 		clr_fwstate(&(a->mlmepriv), WIFI_CSA_SKIP_CHECK_BEACON);
 	} else if (role->type == PHL_RTYPE_AP ||role->type == PHL_RTYPE_P2P_GO) {
-		#if (LINUX_VERSION_CODE >= KERNEL_VERSION(3, 5, 0))
 		#ifdef CONFIG_80211N_HT
 		ht_option = alink->mlmepriv.htpriv.ht_option;
 		#endif
@@ -773,7 +772,6 @@ void rtw_ecsa_complete(void *priv, struct rtw_wifi_role_t *role)
 			GET_PRIMARY_LINK(a),
 			&alink->mlmeextpriv.chandef,
 			ht_option, 0);
-		#endif
 
 		parm = ecsa_info->bss_param;
 		rtw_rfctl_update_op_mode(adapter_to_rfctl(a),

@@ -17,7 +17,6 @@
 
 #ifdef CONFIG_IOCTL_CFG80211
 
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(3, 14, 0)) || defined(RTW_VENDOR_EXT_SUPPORT)
 
 /*
 #include <linux/kernel.h>
@@ -49,11 +48,7 @@ struct sk_buff *dbg_rtw_cfg80211_vendor_event_alloc(struct wiphy *wiphy, struct 
 	struct sk_buff *skb;
 	unsigned int truesize = 0;
 
-#if (LINUX_VERSION_CODE < KERNEL_VERSION(4, 1, 0))
-	skb = cfg80211_vendor_event_alloc(wiphy, len, event_id, gfp);
-#else
 	skb = cfg80211_vendor_event_alloc(wiphy, wdev, len, event_id, gfp);
-#endif
 
 	if (skb)
 		truesize = skb->truesize;
@@ -148,11 +143,7 @@ struct sk_buff *rtw_cfg80211_vendor_event_alloc(
 {
 	struct sk_buff *skb;
 
-#if (LINUX_VERSION_CODE < KERNEL_VERSION(4, 1, 0))
-	skb = cfg80211_vendor_event_alloc(wiphy, len, event_id, gfp);
-#else
 	skb = cfg80211_vendor_event_alloc(wiphy, wdev, len, event_id, gfp);
-#endif
 	return skb;
 }
 
@@ -2008,9 +1999,7 @@ static const struct wiphy_vendor_command rtw_vendor_cmds[] = {
 		},
 		.flags = WIPHY_VENDOR_CMD_NEED_WDEV | WIPHY_VENDOR_CMD_NEED_NETDEV,
 		.doit = rtw_cfgvendor_gscan_get_capabilities,
-		#if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 3, 0))
 		.policy= VENDOR_CMD_RAW_DATA,
-		#endif
 	},
 	{
 		{
@@ -2019,9 +2008,7 @@ static const struct wiphy_vendor_command rtw_vendor_cmds[] = {
 		},
 		.flags = WIPHY_VENDOR_CMD_NEED_WDEV | WIPHY_VENDOR_CMD_NEED_NETDEV,
 		.doit = rtw_cfgvendor_set_scan_cfg,
-		#if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 3, 0))
 		.policy= VENDOR_CMD_RAW_DATA,
-		#endif
 	},
 	{
 		{
@@ -2030,9 +2017,7 @@ static const struct wiphy_vendor_command rtw_vendor_cmds[] = {
 		},
 		.flags = WIPHY_VENDOR_CMD_NEED_WDEV | WIPHY_VENDOR_CMD_NEED_NETDEV,
 		.doit = rtw_cfgvendor_set_batch_scan_cfg,
-		#if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 3, 0))
 		.policy= VENDOR_CMD_RAW_DATA,
-		#endif
 	},
 	{
 		{
@@ -2041,9 +2026,7 @@ static const struct wiphy_vendor_command rtw_vendor_cmds[] = {
 		},
 		.flags = WIPHY_VENDOR_CMD_NEED_WDEV | WIPHY_VENDOR_CMD_NEED_NETDEV,
 		.doit = rtw_cfgvendor_initiate_gscan,
-		#if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 3, 0))
 		.policy= VENDOR_CMD_RAW_DATA,
-		#endif
 	},
 	{
 		{
@@ -2052,9 +2035,7 @@ static const struct wiphy_vendor_command rtw_vendor_cmds[] = {
 		},
 		.flags = WIPHY_VENDOR_CMD_NEED_WDEV | WIPHY_VENDOR_CMD_NEED_NETDEV,
 		.doit = rtw_cfgvendor_enable_full_scan_result,
-		#if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 3, 0))
 		.policy= VENDOR_CMD_RAW_DATA,
-		#endif
 	},
 	{
 		{
@@ -2063,9 +2044,7 @@ static const struct wiphy_vendor_command rtw_vendor_cmds[] = {
 		},
 		.flags = WIPHY_VENDOR_CMD_NEED_WDEV | WIPHY_VENDOR_CMD_NEED_NETDEV,
 		.doit = rtw_cfgvendor_hotlist_cfg,
-		#if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 3, 0))
 		.policy= VENDOR_CMD_RAW_DATA,
-		#endif
 	},
 	{
 		{
@@ -2074,9 +2053,7 @@ static const struct wiphy_vendor_command rtw_vendor_cmds[] = {
 		},
 		.flags = WIPHY_VENDOR_CMD_NEED_WDEV | WIPHY_VENDOR_CMD_NEED_NETDEV,
 		.doit = rtw_cfgvendor_significant_change_cfg,
-		#if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 3, 0))
 		.policy= VENDOR_CMD_RAW_DATA,
-		#endif
 	},
 	{
 		{
@@ -2085,9 +2062,7 @@ static const struct wiphy_vendor_command rtw_vendor_cmds[] = {
 		},
 		.flags = WIPHY_VENDOR_CMD_NEED_WDEV | WIPHY_VENDOR_CMD_NEED_NETDEV,
 		.doit = rtw_cfgvendor_gscan_get_batch_results,
-		#if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 3, 0))
 		.policy= VENDOR_CMD_RAW_DATA,
-		#endif
 	},
 	{
 		{
@@ -2096,9 +2071,7 @@ static const struct wiphy_vendor_command rtw_vendor_cmds[] = {
 		},
 		.flags = WIPHY_VENDOR_CMD_NEED_WDEV | WIPHY_VENDOR_CMD_NEED_NETDEV,
 		.doit = rtw_cfgvendor_gscan_get_channel_list,
-		#if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 3, 0))
 		.policy= VENDOR_CMD_RAW_DATA,
-		#endif
 	},
 #endif /* GSCAN_SUPPORT */
 #if defined(RTT_SUPPORT) && 0
@@ -2109,9 +2082,7 @@ static const struct wiphy_vendor_command rtw_vendor_cmds[] = {
 		},
 		.flags = WIPHY_VENDOR_CMD_NEED_WDEV | WIPHY_VENDOR_CMD_NEED_NETDEV,
 		.doit = rtw_cfgvendor_rtt_set_config,
-		#if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 3, 0))
 		.policy= VENDOR_CMD_RAW_DATA,
-		#endif
 	},
 	{
 		{
@@ -2120,9 +2091,7 @@ static const struct wiphy_vendor_command rtw_vendor_cmds[] = {
 		},
 		.flags = WIPHY_VENDOR_CMD_NEED_WDEV | WIPHY_VENDOR_CMD_NEED_NETDEV,
 		.doit = rtw_cfgvendor_rtt_cancel_config,
-		#if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 3, 0))
 		.policy= VENDOR_CMD_RAW_DATA,
-		#endif
 	},
 	{
 		{
@@ -2131,9 +2100,7 @@ static const struct wiphy_vendor_command rtw_vendor_cmds[] = {
 		},
 		.flags = WIPHY_VENDOR_CMD_NEED_WDEV | WIPHY_VENDOR_CMD_NEED_NETDEV,
 		.doit = rtw_cfgvendor_rtt_get_capability,
-		#if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 3, 0))
 		.policy= VENDOR_CMD_RAW_DATA,
-		#endif
 	},
 #endif /* RTT_SUPPORT */
 #ifdef CONFIG_RTW_CFGVENDOR_LLSTATS
@@ -2144,9 +2111,7 @@ static const struct wiphy_vendor_command rtw_vendor_cmds[] = {
 		},
 		.flags = WIPHY_VENDOR_CMD_NEED_WDEV | WIPHY_VENDOR_CMD_NEED_NETDEV,
 		.doit = rtw_cfgvendor_lstats_get_info,
-		#if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 3, 0))
 		.policy= VENDOR_CMD_RAW_DATA,
-		#endif
 	},
 	{
 		{
@@ -2155,9 +2120,7 @@ static const struct wiphy_vendor_command rtw_vendor_cmds[] = {
 		},
 		.flags = WIPHY_VENDOR_CMD_NEED_WDEV | WIPHY_VENDOR_CMD_NEED_NETDEV,
 		.doit = rtw_cfgvendor_lstats_set_info,
-		#if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 3, 0))
 		.policy= VENDOR_CMD_RAW_DATA,
-		#endif
 	},
 	{
 		{
@@ -2166,9 +2129,7 @@ static const struct wiphy_vendor_command rtw_vendor_cmds[] = {
 		},
 		.flags = WIPHY_VENDOR_CMD_NEED_WDEV | WIPHY_VENDOR_CMD_NEED_NETDEV,
 		.doit = rtw_cfgvendor_lstats_clear_info,
-		#if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 3, 0))
 		.policy= VENDOR_CMD_RAW_DATA,
-		#endif
 	},
 #endif /* CONFIG_RTW_CFGVENDOR_LLSTATS */
 #ifdef CONFIG_RTW_CFGVENDOR_RSSIMONITOR
@@ -2179,9 +2140,7 @@ static const struct wiphy_vendor_command rtw_vendor_cmds[] = {
                 },
                 .flags = WIPHY_VENDOR_CMD_NEED_WDEV | WIPHY_VENDOR_CMD_NEED_NETDEV,
                 .doit = rtw_cfgvendor_set_rssi_monitor,
-		#if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 3, 0))
 		.policy= VENDOR_CMD_RAW_DATA,
-		#endif
 	},
 #endif /* CONFIG_RTW_CFGVENDOR_RSSIMONITOR */
 #ifdef CONFIG_RTW_CFGVENDOR_WIFI_LOGGER
@@ -2192,9 +2151,7 @@ static const struct wiphy_vendor_command rtw_vendor_cmds[] = {
 		},
 		.flags = WIPHY_VENDOR_CMD_NEED_WDEV | WIPHY_VENDOR_CMD_NEED_NETDEV,
 		.doit = rtw_cfgvendor_logger_start_logging,
-		#if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 3, 0))
 		.policy= VENDOR_CMD_RAW_DATA,
-		#endif
 	},
 	{
 		{
@@ -2203,9 +2160,7 @@ static const struct wiphy_vendor_command rtw_vendor_cmds[] = {
 		},
 		.flags = WIPHY_VENDOR_CMD_NEED_WDEV | WIPHY_VENDOR_CMD_NEED_NETDEV,
 		.doit = rtw_cfgvendor_logger_get_feature,
-		#if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 3, 0))
 		.policy= VENDOR_CMD_RAW_DATA,
-		#endif
 	},
 	{
 		{
@@ -2214,9 +2169,7 @@ static const struct wiphy_vendor_command rtw_vendor_cmds[] = {
 		},
 		.flags = WIPHY_VENDOR_CMD_NEED_WDEV | WIPHY_VENDOR_CMD_NEED_NETDEV,
 		.doit = rtw_cfgvendor_logger_get_version,
-		#if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 3, 0))
 		.policy= VENDOR_CMD_RAW_DATA,
-		#endif
 	},
 	{
 		{
@@ -2225,9 +2178,7 @@ static const struct wiphy_vendor_command rtw_vendor_cmds[] = {
 		},
 		.flags = WIPHY_VENDOR_CMD_NEED_WDEV | WIPHY_VENDOR_CMD_NEED_NETDEV,
 		.doit = rtw_cfgvendor_logger_get_ring_status,
-		#if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 3, 0))
 		.policy= VENDOR_CMD_RAW_DATA,
-		#endif
 	},
 	{
 		{
@@ -2236,9 +2187,7 @@ static const struct wiphy_vendor_command rtw_vendor_cmds[] = {
 		},
 		.flags = WIPHY_VENDOR_CMD_NEED_WDEV | WIPHY_VENDOR_CMD_NEED_NETDEV,
 		.doit = rtw_cfgvendor_logger_get_ring_data,
-		#if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 3, 0))
 		.policy= VENDOR_CMD_RAW_DATA,
-		#endif
 	},
 	{
 		{
@@ -2247,9 +2196,7 @@ static const struct wiphy_vendor_command rtw_vendor_cmds[] = {
 		},
 		.flags = WIPHY_VENDOR_CMD_NEED_WDEV | WIPHY_VENDOR_CMD_NEED_NETDEV,
 		.doit = rtw_cfgvendor_logger_get_firmware_memory_dump,
-		#if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 3, 0))
 		.policy = VENDOR_CMD_RAW_DATA,
-		#endif
 	},
 	{
 		{
@@ -2258,9 +2205,7 @@ static const struct wiphy_vendor_command rtw_vendor_cmds[] = {
 		},
 		.flags = WIPHY_VENDOR_CMD_NEED_WDEV | WIPHY_VENDOR_CMD_NEED_NETDEV,
 		.doit = rtw_cfgvendor_logger_start_pkt_fate_monitoring,
-		#if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 3, 0))
 		.policy = VENDOR_CMD_RAW_DATA,
-		#endif
 	},
 	{
 		{
@@ -2269,9 +2214,7 @@ static const struct wiphy_vendor_command rtw_vendor_cmds[] = {
 		},
 		.flags = WIPHY_VENDOR_CMD_NEED_WDEV | WIPHY_VENDOR_CMD_NEED_NETDEV,
 		.doit = rtw_cfgvendor_logger_get_tx_pkt_fates,
-		#if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 3, 0))
 		.policy = VENDOR_CMD_RAW_DATA,
-		#endif
 	},
 	{
 		{
@@ -2280,9 +2223,7 @@ static const struct wiphy_vendor_command rtw_vendor_cmds[] = {
 		},
 		.flags = WIPHY_VENDOR_CMD_NEED_WDEV | WIPHY_VENDOR_CMD_NEED_NETDEV,
 		.doit = rtw_cfgvendor_logger_get_rx_pkt_fates,
-		#if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 3, 0))
 		.policy = VENDOR_CMD_RAW_DATA,
-		#endif
 	},	
 #endif /* CONFIG_RTW_CFGVENDOR_WIFI_LOGGER */
 #ifdef CONFIG_RTW_WIFI_HAL
@@ -2294,9 +2235,7 @@ static const struct wiphy_vendor_command rtw_vendor_cmds[] = {
 		},
 		.flags = WIPHY_VENDOR_CMD_NEED_WDEV | WIPHY_VENDOR_CMD_NEED_NETDEV,
 		.doit = rtw_cfgvendor_set_rand_mac_oui,
-		#if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 3, 0))
 		.policy = VENDOR_CMD_RAW_DATA,
-		#endif
 	},
 #endif
 #ifdef CONFIG_RTW_CFGVENDOR_WIFI_OFFLOAD
@@ -2307,9 +2246,7 @@ static const struct wiphy_vendor_command rtw_vendor_cmds[] = {
 		},
 		.flags = WIPHY_VENDOR_CMD_NEED_WDEV | WIPHY_VENDOR_CMD_NEED_NETDEV,
 		.doit = rtw_cfgvendor_start_mkeep_alive,
-		#if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 3, 0))
 		.policy = VENDOR_CMD_RAW_DATA,
-		#endif
 	},
 	{
 		{
@@ -2318,9 +2255,7 @@ static const struct wiphy_vendor_command rtw_vendor_cmds[] = {
 		},
 		.flags = WIPHY_VENDOR_CMD_NEED_WDEV | WIPHY_VENDOR_CMD_NEED_NETDEV,
 		.doit = rtw_cfgvendor_stop_mkeep_alive,
-		#if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 3, 0))
 		.policy = VENDOR_CMD_RAW_DATA,
-		#endif
 	},
 #endif
 	{
@@ -2330,9 +2265,7 @@ static const struct wiphy_vendor_command rtw_vendor_cmds[] = {
 		},
 		.flags = WIPHY_VENDOR_CMD_NEED_WDEV | WIPHY_VENDOR_CMD_NEED_NETDEV,
 		.doit = rtw_cfgvendor_set_nodfs_flag,
-		#if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 3, 0))
 		.policy = VENDOR_CMD_RAW_DATA,
-		#endif
 	},
 	{
 		{
@@ -2341,9 +2274,7 @@ static const struct wiphy_vendor_command rtw_vendor_cmds[] = {
 		},
 		.flags = WIPHY_VENDOR_CMD_NEED_WDEV | WIPHY_VENDOR_CMD_NEED_NETDEV,
 		.doit = rtw_cfgvendor_set_country,
-		#if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 3, 0))
 		.policy = VENDOR_CMD_RAW_DATA,
-		#endif
 	},
 	{
 		{
@@ -2352,9 +2283,7 @@ static const struct wiphy_vendor_command rtw_vendor_cmds[] = {
 		},
 		.flags = WIPHY_VENDOR_CMD_NEED_WDEV | WIPHY_VENDOR_CMD_NEED_NETDEV,
 		.doit = rtw_cfgvendor_set_nd_offload,
-		#if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 3, 0))
 		.policy = VENDOR_CMD_RAW_DATA,
-		#endif
 	},
 #endif /* CONFIG_RTW_WIFI_HAL */
 #ifdef CONFIG_NAN
@@ -2364,9 +2293,7 @@ static const struct wiphy_vendor_command rtw_vendor_cmds[] = {
 			.subcmd = NAN_SUBCMD_SRVC_EXT_INFO
 		},
 		.flags = WIPHY_VENDOR_CMD_NEED_WDEV | WIPHY_VENDOR_CMD_NEED_NETDEV,
-#if(LINUX_VERSION_CODE >= KERNEL_VERSION(5,3,0))
 		.policy = VENDOR_CMD_RAW_DATA,
-#endif
 		.doit = rtw_cfgvendor_set_nan_srvc_extinfo
 	},
 #ifdef CONFIG_NAN_R2
@@ -2376,9 +2303,7 @@ static const struct wiphy_vendor_command rtw_vendor_cmds[] = {
 			.subcmd = NAN_SUBCMD_DATA_REQ
 		},
 		.flags = WIPHY_VENDOR_CMD_NEED_WDEV | WIPHY_VENDOR_CMD_NEED_NETDEV,
-#if(LINUX_VERSION_CODE >= KERNEL_VERSION(5,3,0))
 		.policy = VENDOR_CMD_RAW_DATA,
-#endif
 		.doit = rtw_cfgvendor_set_nan_data_request
 	},
 	{
@@ -2387,9 +2312,7 @@ static const struct wiphy_vendor_command rtw_vendor_cmds[] = {
 			.subcmd = NAN_SUBCMD_DATA_RSP
 		},
 		.flags = WIPHY_VENDOR_CMD_NEED_WDEV | WIPHY_VENDOR_CMD_NEED_NETDEV,
-#if(LINUX_VERSION_CODE >= KERNEL_VERSION(5,3,0))
 		.policy = VENDOR_CMD_RAW_DATA,
-#endif
 		.doit = rtw_cfgvendor_set_nan_data_response
 	},
 	{
@@ -2398,9 +2321,7 @@ static const struct wiphy_vendor_command rtw_vendor_cmds[] = {
 			.subcmd = NAN_SUBCMD_DATA_END
 		},
 		.flags = WIPHY_VENDOR_CMD_NEED_WDEV | WIPHY_VENDOR_CMD_NEED_NETDEV,
-#if(LINUX_VERSION_CODE >= KERNEL_VERSION(5,3,0))
 		.policy = VENDOR_CMD_RAW_DATA,
-#endif
 		.doit = rtw_cfgvendor_set_nan_data_end
 	},
 #ifdef CONFIG_NAN_CFGVENDOR
@@ -2410,9 +2331,7 @@ static const struct wiphy_vendor_command rtw_vendor_cmds[] = {
 			.subcmd = NAN_SUBCMD_CFGVENDOR
 		},
 		.flags = WIPHY_VENDOR_CMD_NEED_WDEV | WIPHY_VENDOR_CMD_NEED_NETDEV,
-#if(LINUX_VERSION_CODE >= KERNEL_VERSION(5,3,0))
 		.policy = VENDOR_CMD_RAW_DATA,
-#endif
 		.doit = rtw_cfgvendor_nandow_entry
 	},
 #endif /* CONFIG_NAN_CFGVENDOR */
@@ -2425,9 +2344,7 @@ static const struct wiphy_vendor_command rtw_vendor_cmds[] = {
 		},
 		.flags = WIPHY_VENDOR_CMD_NEED_WDEV | WIPHY_VENDOR_CMD_NEED_NETDEV,
 		.doit = rtw_cfgvendor_get_feature_set,
-		#if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 3, 0))
 		.policy = VENDOR_CMD_RAW_DATA,
-		#endif
 	},
 	{
 		{
@@ -2436,9 +2353,7 @@ static const struct wiphy_vendor_command rtw_vendor_cmds[] = {
 		},
 		.flags = WIPHY_VENDOR_CMD_NEED_WDEV | WIPHY_VENDOR_CMD_NEED_NETDEV,
 		.doit = rtw_cfgvendor_get_feature_set_matrix,
-		#if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 3, 0))
 		.policy = VENDOR_CMD_RAW_DATA,
-		#endif
 	}
 };
 
@@ -2495,6 +2410,5 @@ int rtw_cfgvendor_detach(struct wiphy *wiphy)
 
 	return 0;
 }
-#endif /* (LINUX_VERSION_CODE >= KERNEL_VERSION(3, 14, 0)) || defined(RTW_VENDOR_EXT_SUPPORT) */
 
 #endif /* CONFIG_IOCTL_CFG80211 */

@@ -15,6 +15,8 @@
 
 #include <drv_types.h>
 
+extern int rtw_6g_ap;
+
 #ifdef CONFIG_IOCTL_CFG80211
 #if !RTW_PER_ADAPTER_WIPHY
 void rtw_chset_hook_os_channels(struct rtw_chset *chset, void *os_ref)
@@ -553,9 +555,9 @@ static u8 wiphy_chan_get_rtw_ch_flags(struct ieee80211_channel *chan)
 		flags |= RTW_CHF_NO_HT40L;
 	#endif
 	#if (LINUX_VERSION_CODE >= KERNEL_VERSION(3, 9, 0))
-	if (chan->flags & IEEE80211_CHAN_NO_80MHZ)
+	if (!(rtw_6g_ap && chan->band == NL80211_BAND_6GHZ) && (chan->flags & IEEE80211_CHAN_NO_80MHZ))
 		flags |= RTW_CHF_NO_80MHZ;
-	if (chan->flags & IEEE80211_CHAN_NO_160MHZ)
+	if (!(rtw_6g_ap && chan->band == NL80211_BAND_6GHZ) && (chan->flags & IEEE80211_CHAN_NO_160MHZ))
 		flags |= RTW_CHF_NO_160MHZ;
 	#endif
 

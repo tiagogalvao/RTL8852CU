@@ -17,6 +17,8 @@
 #include <drv_types.h>
 #include "regdb/rtw_regdb.h"
 
+extern int rtw_6g_ap;
+
 bool rtw_chplan_init(void)
 {
 	if (!regdb_ops.init || regdb_ops.init())
@@ -4276,8 +4278,8 @@ bool rtw_rfctl_is_regu_forbid_bss(struct rf_ctl_t *rfctl, enum band_type band)
 	if (!rtw_txpwr_hal_is_txpwr_limit_needed(rfctl_to_dvobj(rfctl)))
 		return false;
 
-	/* forbid before 6G AP regulatory ready */
-	return band == BAND_ON_6G;
+	/* forbid before 6G AP regulatory ready, unless opted in via rtw_6g_ap (LPI, AFC unimplemented) */
+	return band == BAND_ON_6G && !rtw_6g_ap;
 }
 #endif
 

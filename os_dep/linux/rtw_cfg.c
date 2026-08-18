@@ -386,6 +386,13 @@ static int rtw_excl_chs_num = 0;
 module_param_array(rtw_excl_chs, uint, &rtw_excl_chs_num, 0644);
 MODULE_PARM_DESC(rtw_excl_chs, "Exclusive channel list of 2G and 5G band");
 
+int rtw_6g_ap = 0; /* 0:disable, 1:enable 6GHz AP (LPI) mode */
+module_param(rtw_6g_ap, int, 0644);
+MODULE_PARM_DESC(rtw_6g_ap, "Enable 6GHz AP mode (opt-in). Only permitted where Low Power Indoor"
+	" (LPI) 6GHz operation without AFC is authorized by local regulations (e.g. GB/EU)."
+	" AFC/power-category enforcement is not implemented -- the user is responsible for"
+	" legal compliance in their jurisdiction.");
+
 #if CONFIG_IEEE80211_BAND_6GHZ
 #if (LINUX_VERSION_CODE < KERNEL_VERSION(5, 10, 0))
 uint rtw_split_scan_6ghz = 1; /* 0:disable, 1:enable */

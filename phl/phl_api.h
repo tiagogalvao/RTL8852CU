@@ -379,8 +379,6 @@ enum rtw_phl_status rtw_phl_set_msg_disp_seq(void *phl,
 						struct phl_msg_attribute *attr,
 						struct msg_self_def_seq* seq);
 
-void rtw_phl_dump_mdl(struct phl_msg *msg, const char *caller);
-
 /* BA session management */
 void rtw_phl_stop_rx_ba_session(void *phl, struct rtw_phl_stainfo_t *sta,
 				u16 tid);

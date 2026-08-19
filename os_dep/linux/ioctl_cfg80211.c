@@ -3229,36 +3229,34 @@ static int cfg80211_rtw_set_wiphy_params(struct wiphy *wiphy,
 #endif
 	u32 changed)
 {
-#if 0
-	struct iwm_priv *iwm = wiphy_to_iwm(wiphy);
+	_adapter *padapter = wiphy_to_adapter(wiphy);
 
-	if (changed & WIPHY_PARAM_RTS_THRESHOLD &&
-	    (iwm->conf.rts_threshold != wiphy->rts_threshold)) {
-		int ret;
+	if (changed & WIPHY_PARAM_FRAG_THRESHOLD) {
+		u32 frag = wiphy->frag_threshold;
 
-		iwm->conf.rts_threshold = wiphy->rts_threshold;
+		if (frag == (u32)-1)
+			padapter->xmitpriv.frag_len = MAX_FRAG_THRESHOLD;
+		else if (frag < MIN_FRAG_THRESHOLD || frag > MAX_FRAG_THRESHOLD)
+			return -EINVAL;
+		else
+			padapter->xmitpriv.frag_len = frag & ~0x1;
 
-		ret = iwm_umac_set_config_fix(iwm, UMAC_PARAM_TBL_CFG_FIX,
-				CFG_RTS_THRESHOLD,
-				iwm->conf.rts_threshold);
-		if (ret < 0)
-			return ret;
+		RTW_INFO("%s, frag_len=%d\n", __func__, padapter->xmitpriv.frag_len);
 	}
 
-	if (changed & WIPHY_PARAM_FRAG_THRESHOLD &&
-	    (iwm->conf.frag_threshold != wiphy->frag_threshold)) {
-		int ret;
+	if (changed & WIPHY_PARAM_RTS_THRESHOLD) {
+		u32 rts = wiphy->rts_threshold;
 
-		iwm->conf.frag_threshold = wiphy->frag_threshold;
+		if (rts == (u32)-1)
+			padapter->registrypriv.rts_thresh = 2347;
+		else if (rts > 2347)
+			return -EINVAL;
+		else
+			padapter->registrypriv.rts_thresh = rts;
 
-		ret = iwm_umac_set_config_fix(iwm, UMAC_PARAM_TBL_FA_CFG_FIX,
-				CFG_FRAG_THRESHOLD,
-				iwm->conf.frag_threshold);
-		if (ret < 0)
-			return ret;
+		RTW_INFO("%s, rts_thresh=%d\n", __func__, padapter->registrypriv.rts_thresh);
 	}
-#endif
-	RTW_INFO("%s\n", __func__);
+
 	return 0;
 }
 

@@ -29,7 +29,7 @@ static void _cmd_scan_req_deinit(struct phl_info_t *phl_info,
                                  struct rtw_phl_scan_param *param);
 static void _cmd_scan_timer(void *context);
 
-#define DBG_SCAN_CHAN_DUMP
+/* #define DBG_SCAN_CHAN_DUMP */
 
 
 u8 phl_cmd_scan_ctrl(struct rtw_phl_scan_param *param, u8 band_idx,
@@ -855,7 +855,9 @@ enum phl_mdl_ret_code _cmd_scan_hdl_internal_evt(
 		return MDL_RET_FAIL;
 	}
 	else {
+		#ifdef DBG_SCAN_CHAN_DUMP
 		PHL_INFO("\t[cmd_scan]:: TimeIntvl: %u \n", diff_time);
+		#endif
 	}
 
 	#ifdef CONFIG_PHL_CMD_SCAN_BKOP_TIME
@@ -901,7 +903,9 @@ enum phl_mdl_ret_code _cmd_scan_hdl_internal_evt(
 		break;
 		case MSG_EVT_LISTEN_STATE_EXPIRE:
 			if (!param->ops->scan_probe) {
+				#ifdef DBG_SCAN_CHAN_DUMP
 				PHL_INFO("[%d]MSG_EVT_LISTEN_STATE_EXPIRE \n", band_idx);
+				#endif
 				if (sctrl->scan_ch && phl_cmd_chk_ext_act_scan(param, sctrl_idx)) {
 					_os_set_timer(d, &rsc->info[sctrl_idx].scan_timer,
 					              param->ext_act_scan_period);
@@ -925,7 +929,9 @@ enum phl_mdl_ret_code _cmd_scan_hdl_internal_evt(
 		break;
 
 		case MSG_EVT_SWCH_START:
+			#ifdef DBG_SCAN_CHAN_DUMP
 			PHL_INFO("[%d]MSG_EVT_SWCH_START \n", band_idx);
+			#endif
 
 			/* For the first time, param->scan_ch would be NULL */
 			/* Current channel scan_mode */
@@ -1010,8 +1016,11 @@ enum phl_mdl_ret_code _cmd_scan_hdl_internal_evt(
 			if (param->ops->scan_ch_ready)
 				param->ops->scan_ch_ready(param->priv, param, sctrl_idx);
 
-			if (sctrl->scan_ch)
+			#ifdef DBG_SCAN_CHAN_DUMP
+			if (sctrl->scan_ch) {
 				PHL_INFO("\tMSG_EVT_SWCH_DONE :: duration=%d\n", sctrl->scan_ch->duration);
+			}
+			#endif
 		break;
 
 		case MSG_EVT_SCAN_END:

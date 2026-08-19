@@ -35,6 +35,7 @@ Long story short:
 * 6 GHz issues
 * A bunch of dead/old kernel code
 * Room for improvements
+* Full writeup: [Bug Patterns Playbook](docs/Bug_Patterns_Playbook.md)
 
 #### Noticed personal skill issues
 

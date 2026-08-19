@@ -345,3 +345,30 @@ generalizes to other codebases.
   merge-base version (rather than leaving conflict markers) can happen — worth
   double-checking the three actual git stages (`git show :1:`/`:2:`/`:3:path`)
   directly rather than trusting a combined diff's hunk count at face value.
+
+- **`ebab27f` — Investigate wifite channel-set hot path; document dead ends and a
+  found bug.** Follow-up to the `f5b21ae` performance plan above: traced the actual
+  code path behind monitor-mode channel hopping to test that plan's Phase 2 theory,
+  that async command-dispatch/queue overhead was worth optimizing. It wasn't
+  reachable at all. Neither driver-side command mechanism considered —
+  `phl_cmd_dispatch_engine.c`'s async dispatcher, nor `core/rtw_cmd.c`'s separate H2C
+  command queue — is ever hit by wifite's hopping, confirmed twice over: first by
+  gated timing instrumentation (`DBG_CHANSET_TIMING`, off by default) that produced
+  zero output on a real run, then by `strace` showing `airodump-ng` actually issues
+  `NL80211_CMD_SET_WIPHY`, not `NL80211_CMD_SET_CHANNEL` as the original static trace
+  had assumed. That command maps to `cfg80211_rtw_set_wiphy_params()`, which turned
+  out to be an unimplemented stub — a dead `#if 0` body copy-pasted from an unrelated
+  Intel driver, referencing types and macros that don't exist in this codebase,
+  leaving only an unconditional `return 0` that silently does nothing while
+  reporting success. A real bug, found as a side effect of chasing a performance
+  question, not fixed here — worth its own look separately. The exact
+  kernel-to-driver dispatch past the netlink layer remains unresolved; would need
+  kernel source or kprobe/ftrace tracing to go further. Also marked
+  `rtw_phl_dump_mdl()` (zero callers anywhere in the tree) dead with a TODO rather
+  than deleting it outright, and consolidated `PERFORMANCE_PLAN.md`/`VM_HANDOFF.md`
+  with a current-status summary reflecting the full investigation. Not a Part 1
+  pattern by itself — the theory that motivated the trace turned out to be wrong,
+  twice, and the stub bug was found, not fixed — but a worked example of the same
+  discipline Part 1 argues for: falsify with real evidence (instrumentation, then
+  `strace`) instead of trusting a static call-graph read, and don't stop
+  investigating just because the first mechanism checked turns out not to be it.

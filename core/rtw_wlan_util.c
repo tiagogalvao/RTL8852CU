@@ -386,7 +386,7 @@ void UpdateBrateTblForSoftAP(u8 *bssrateset, u32 bssratelen)
 
 void rtw_get_oper_chdef(_adapter *adapter, struct _ADAPTER_LINK *adapter_link, struct rtw_chan_def *chandef)
 {
-	if (!adapter->phl_role)
+	if (!adapter->phl_role || !adapter_link)
 		return;
 
 	if (rtw_phl_get_cur_hal_chdef(adapter->phl_role, adapter_link->wrlink, chandef) != RTW_PHL_STATUS_SUCCESS)

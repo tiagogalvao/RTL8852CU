@@ -16,6 +16,8 @@
 
 #include <drv_types.h>
 
+extern int rtw_6g_ap;
+
 #ifdef CONFIG_IOCTL_CFG80211
 
 #ifndef DBG_RTW_CFG80211_STA_PARAM
@@ -9992,8 +9994,8 @@ static int rtw_cfg80211_init_he_capab(_adapter *padapter,
 		return _FAIL;
 
 #if CONFIG_IEEE80211_BAND_6GHZ
-	/* forbid before 6G AP regulatory ready */
-	if (rtw_txpwr_hal_is_txpwr_limit_needed(adapter_to_dvobj(padapter))
+	/* forbid before 6G AP regulatory ready, unless opted in via rtw_6g_ap (LPI, AFC unimplemented) */
+	if (!rtw_6g_ap && rtw_txpwr_hal_is_txpwr_limit_needed(adapter_to_dvobj(padapter))
 		&& band == NL80211_BAND_6GHZ && iftype == NL80211_IFTYPE_AP)
 		return _FAIL;
 #endif

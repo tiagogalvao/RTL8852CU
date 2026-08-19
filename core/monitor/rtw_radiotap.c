@@ -159,7 +159,7 @@ sint rtw_fill_radiotap_hdr(_adapter *padapter, struct _ADAPTER_LINK *padapter_li
 	}
 
 	/* channel & flags, Required Alignment: 2 bytes */
-	if (1) {
+	if (padapter_link) {
 		rtap_hdr->it_present |= BIT(IEEE80211_RADIOTAP_CHANNEL);
 		rt_len += (rt_len % 2); /* Alignment */
 

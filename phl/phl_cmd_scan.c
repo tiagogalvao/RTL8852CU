@@ -730,6 +730,11 @@ static bool _handle_probing(void *d, struct rtw_phl_scan_param *param, u8 sctrl_
 	bool check_cancel = true;
 	struct phl_scan_rsc_t *rsc = phl_info->scan_rsc;
 
+	if (!scan_ch) {
+		PHL_ERR("%s :: scan_ch is NULL !\n", __func__);
+		return false;
+	}
+
 	scan_ch->pass_t = phl_get_passing_time_ms(scan_ch->start_t);
 	if (scan_ch->pass_t >= scan_ch->last_t)
 		diff_t = scan_ch->pass_t - scan_ch->last_t;
@@ -897,7 +902,7 @@ enum phl_mdl_ret_code _cmd_scan_hdl_internal_evt(
 		case MSG_EVT_LISTEN_STATE_EXPIRE:
 			if (!param->ops->scan_probe) {
 				PHL_INFO("[%d]MSG_EVT_LISTEN_STATE_EXPIRE \n", band_idx);
-				if (phl_cmd_chk_ext_act_scan(param, sctrl_idx)) {
+				if (sctrl->scan_ch && phl_cmd_chk_ext_act_scan(param, sctrl_idx)) {
 					_os_set_timer(d, &rsc->info[sctrl_idx].scan_timer,
 					              param->ext_act_scan_period);
 					PHL_INFO("%s :: extend listen state of ch %d by %d ms, and reset timer\n",
@@ -1005,7 +1010,8 @@ enum phl_mdl_ret_code _cmd_scan_hdl_internal_evt(
 			if (param->ops->scan_ch_ready)
 				param->ops->scan_ch_ready(param->priv, param, sctrl_idx);
 
-			PHL_INFO("\tMSG_EVT_SWCH_DONE :: duration=%d\n", sctrl->scan_ch->duration);
+			if (sctrl->scan_ch)
+				PHL_INFO("\tMSG_EVT_SWCH_DONE :: duration=%d\n", sctrl->scan_ch->duration);
 		break;
 
 		case MSG_EVT_SCAN_END:

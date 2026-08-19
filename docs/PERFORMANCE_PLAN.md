@@ -46,7 +46,7 @@ Can't claim a gain without a number. Must run on the actual Proxmox VM with the 
       for this. Revisit if Phase 2 needs finer-grained data than dmesg timestamps give.
 
 **Status:** Done 2026-08-19. Full run log/methodology in
-[PHASE0_PROGRESS.md](PHASE0_PROGRESS.md). Headline numbers:
+[PHASE0_PROGRESS.md](../PHASE0_PROGRESS.md). Headline numbers:
 
 - **Driver-reported full-spectrum scan cycle (39 channels, 2.4+5GHz): ~5.0s.** Three
   independent samples from `dmesg` (`scan_complete_cb` self-timed): 5050ms, 4952ms,
@@ -149,7 +149,7 @@ guess, not a verified explanation — flagging honestly rather than asserting it
 Risk: about as low as it gets in a kernel driver — removing/gating a log line can't introduce a NULL-deref. Build-verify + smoke test is sufficient.
 
 **Status:** Done 2026-08-19, both items closed. Full trace/reasoning in
-[PHASE0_PROGRESS.md](PHASE0_PROGRESS.md)'s Phase 1 section. Summary:
+[PHASE0_PROGRESS.md](../PHASE0_PROGRESS.md)'s Phase 1 section. Summary:
 
 Investigation found the plan's two named call-sites were real but a small fraction of
 the actual noise — `phl_log_level`/`phl_log_components` default to on

@@ -243,7 +243,9 @@ some other field or condition that is always true/false in exact lockstep with t
 though the pointer itself is never directly tested at that call site.
 
 Three real examples from auditing this repo, all initially flagged as candidates,
-all correctly ruled out on closer reading:
+all correctly ruled out on closer reading. A fourth example closes the loop from
+the other direction — a candidate that *was* genuinely dead, and what it actually
+took to confirm that with confidence:
 
 1. **`ch_idx` as an accidental NULL-guard for `scan_ch`.** Two ACS functions
    dereferenced `scan_ch->acs_idx` with no visible check on `scan_ch`. But the call
@@ -266,6 +268,21 @@ all correctly ruled out on closer reading:
    no thread remains alive to process a stale message by the time the free happens.
    Confirmed by tracing the actual call sites, not by assuming the shape implies the
    bug. Not a bug.
+
+4. **The flip side: clearing the bar to actually remove an extern-linkage symbol.**
+   `rtw_phl_dump_mdl()` (`phl/phl_cmd_dispatch_engine.c`) was non-`static`, declared
+   as public API in two headers, and had zero callers anywhere in the tree —
+   genuinely dead, not a false positive, but a much higher bar to confirm than a
+   `static` symbol confined to one file. Confirming it took more than a repo grep:
+   checking it wasn't in the module's `EXPORT_SYMBOL` list (ruling out use from
+   *outside* this module entirely), checking there was no sibling chip-variant
+   source tree in the checkout that could hold an out-of-sight caller, checking for
+   no macro-concatenated or table-driven reference under any spelling of the name,
+   and — after removal — confirming via `nm` on the rebuilt object and the final
+   `.ko` that the symbol was actually gone, not just absent from a grep.
+   Extern-linkage removal deserves this whole bar; a `static`-in-one-file symbol
+   doesn't need most of it, because the language itself already rules out the risks
+   the bar exists to catch.
 
 **The rule:** before fixing (or even reporting) a candidate, trace whether an
 early return, an enclosing `if`, or a correlated flag/index/refcount elsewhere in the
@@ -363,12 +380,69 @@ generalizes to other codebases.
   reporting success. A real bug, found as a side effect of chasing a performance
   question, not fixed here — worth its own look separately. The exact
   kernel-to-driver dispatch past the netlink layer remains unresolved; would need
-  kernel source or kprobe/ftrace tracing to go further. Also marked
+  kernel source or kprobe/ftrace tracing to go further. Also flagged
   `rtw_phl_dump_mdl()` (zero callers anywhere in the tree) dead with a TODO rather
-  than deleting it outright, and consolidated `PERFORMANCE_PLAN.md`/`VM_HANDOFF.md`
-  with a current-status summary reflecting the full investigation. Not a Part 1
+  than deleting it on the spot — later actually removed once verified more
+  rigorously, see the `f854cda` entry below — and consolidated
+  `PERFORMANCE_PLAN.md`/`VM_HANDOFF.md` with a current-status summary reflecting the
+  full investigation. Not a Part 1
   pattern by itself — the theory that motivated the trace turned out to be wrong,
   twice, and the stub bug was found, not fixed — but a worked example of the same
   discipline Part 1 argues for: falsify with real evidence (instrumentation, then
   `strace`) instead of trusting a static call-graph read, and don't stop
   investigating just because the first mechanism checked turns out not to be it.
+
+- **`9326957` — Record Phase 0 baseline, gate always-on scan-cycle debug logging.**
+  Closes the loop on the performance plan's Phase 1: measured baseline scan-cycle
+  timing (~5.0s for a 39-channel sweep) and CPU usage (47.5%/74.4% avg/peak) on real
+  hardware, then found `DBG_SCAN_CHAN_DUMP` wasn't the only always-on logging
+  culprit — four more `PHL_INFO()` calls in the same scan message handlers had no
+  `#ifdef` at all and printed by default (`phl_log_level` defaults to a level that
+  lets bare `PHL_INFO()` through). Gated all five behind the same flag rather than a
+  half-fix. Verified via a `dmesg` diff of an identical channel span before/after:
+  line count for that span dropped from 150 to 112, matching four call sites going
+  from firing every channel to zero. Also did the scoped re-check this playbook's
+  own recipe recommends (step 8) — swept `phl_cmd_dispatch_engine.c`/
+  `phl_cmd_dispatcher.c` for the same always-on-logging shape, found none; that
+  whole path already logs through a component flag that's off by default, unlike
+  `phl_cmd_scan.c`'s bare calls.
+
+  One catch worth its own callout, generalizable well past this repo: gating one of
+  the five required commenting out the single-statement body of a **braceless**
+  `if (sctrl->scan_ch)`, which was immediately followed by an unconditional `break`.
+  Without adding braces first, `#ifdef`-ing out just the `PHL_INFO(...)` line would
+  have left `break;` as the *only* remaining statement — and since C binds an
+  unbraced `if`'s body to whichever single statement follows, `break` itself would
+  have silently become the `if`'s body, turning a guaranteed break into one that
+  only fires when `scan_ch` happens to be set. Caught before it shipped, not after —
+  but it's the same family of bug as the infamous SSL `goto fail;` incident:
+  **whenever a conditional-compilation edit removes or comments out code inside a
+  braceless `if`/`else`/`for`/`while`, check what statement the compiler will bind
+  the block to *after* the edit, not before.** Adding explicit braces is the fix and
+  costs nothing.
+
+- **`df56f62` — Move performance-investigation docs into `docs/`.** Pure
+  reorganization, no content change: relocated `PERFORMANCE_PLAN.md` and
+  `VM_HANDOFF.md` next to this file, fixing the cross-references that move broke.
+
+- **`f854cda` — Remove dead `rtw_phl_dump_mdl()` and its orphaned helpers.** The
+  TODO from the `ebab27f` entry above, resolved: actually deleted, along with
+  `_get_evt_str()`/`_get_mdl_str()`, the two `static` helpers that existed only to
+  feed its debug print. See item 4 of "Avoiding false positives" above for the
+  specific verification bar cleared before removing an extern-linkage symbol like
+  this one — a plain repo grep alone isn't enough for this category, unlike the
+  `static`-scoped cases this playbook mostly deals with.
+
+- **`bfc0c51` — Implement `cfg80211_rtw_set_wiphy_params()` for real.** The
+  dead-stub bug first surfaced in the `ebab27f` entry above, now actually fixed:
+  replaced the `#if 0`'d-out copy-paste with a real implementation for
+  `WIPHY_PARAM_FRAG_THRESHOLD`/`WIPHY_PARAM_RTS_THRESHOLD`, matching this driver's
+  own existing WEXT handlers exactly (same bounds, same fields, already live
+  elsewhere in the TX path — not fabricated logic). Frag threshold verified
+  end-to-end on hardware. RTS threshold's driver-side code is correct but couldn't
+  be verified the same way — traced via `strace` down to the raw netlink response
+  and found this specific kernel (7.1.8-arch1) never persists the value regardless
+  of what's set, apparently a kernel-core issue tied to a recent multi-radio wiphy
+  rework, not a driver bug. Out of scope to chase further here, but worth knowing if
+  this ever looks broken again on this box: check the kernel side before assuming
+  the driver regressed.

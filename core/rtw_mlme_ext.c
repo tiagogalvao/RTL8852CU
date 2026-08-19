@@ -13218,6 +13218,9 @@ u8 rtw_set_chbw_hdl(_adapter *padapter, u8 *pbuf)
 	struct _ADAPTER_LINK *padapter_link;
 	struct link_mlme_ext_priv	*pmlmeext;
 	struct dvobj_priv *dvobj = adapter_to_dvobj(padapter);
+#ifdef DBG_CHANSET_TIMING
+	systime hdl_t0 = rtw_get_current_time();
+#endif
 
 	if (!pbuf)
 		return H2C_PARAMETERS_ERROR;
@@ -13243,6 +13246,10 @@ u8 rtw_set_chbw_hdl(_adapter *padapter, u8 *pbuf)
 				set_ch_parm->bw,
 				set_ch_parm->rt_type);
 	rtw_rfctl_update_op_mode(dvobj_to_rfctl(dvobj), 0, 0, 0);
+
+#ifdef DBG_CHANSET_TIMING
+	RTW_INFO("[CHANSET_TIMING] hdl_work=%ums\n", rtw_get_passing_time_ms(hdl_t0));
+#endif
 
 	return	H2C_SUCCESS;
 }

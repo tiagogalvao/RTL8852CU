@@ -490,6 +490,9 @@ static const char *_get_mdl_str(u32 mdl)
 	}
 }
 
+/* TODO: unused - zero callers anywhere in the tree (checked 2026-08-19), despite
+ * being declared in phl_cmd_dispatch.h and phl_api.h as a real exported API function.
+ * Either wire it up somewhere or remove it. */
 void rtw_phl_dump_mdl(struct phl_msg *msg, const char *caller)
 {
 	PHL_TRACE(COMP_PHL_DBG, _PHL_INFO_, "%s: HW_Band(%d), MDL(%s,%d), EVT(%s,%d)\n",

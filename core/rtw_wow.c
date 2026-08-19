@@ -828,11 +828,7 @@ static void nlo_security_init(struct rtw_nlo_info *wow_nlo)
 	source = rtw_zmalloc(2048);
 
 	if (source != NULL) {
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(4, 14, 0))
 		len = kernel_read(fp, source, len, &pos);
-#else
-		len = vfs_read(fp, source, len, &pos);
-#endif
 		nlo_parse_cipher_list(wow_nlo, source);
 		rtw_mfree(source, 2048);
 	}
@@ -855,11 +851,7 @@ static void nlo_scan_ch_init(struct rtw_nlo_info *wow_nlo,
 		wow_nlo->channel_list[i].center_chan = channels[i]->hw_value;
 		wow_nlo->channel_list[i].chan = channels[i]->hw_value;
 		wow_nlo->channel_list[i].period = 100;
-#if (LINUX_VERSION_CODE < KERNEL_VERSION(3, 14, 0))
-		if (channels[i]->flags & IEEE80211_CHAN_PASSIVE_SCAN)
-#else
 		if (channels[i]->flags & IEEE80211_CHAN_NO_IR)
-#endif
 			wow_nlo->channel_list[i].tx_pkt = 0;
 		else
 			wow_nlo->channel_list[i].tx_pkt = 1;

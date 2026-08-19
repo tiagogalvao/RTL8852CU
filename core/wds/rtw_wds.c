@@ -22,26 +22,11 @@
 #if defined(CONFIG_AP_MODE)
 
 #ifdef PLATFORM_LINUX
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(3, 0, 0))
 static void rtw_wpath_free_rcu(struct rtw_wds_path *wpath)
 {
 	kfree_rcu(wpath, rcu);
 	rtw_mstat_update(MSTAT_TYPE_PHY, MSTAT_FREE, sizeof(struct rtw_wds_path));
 }
-#else
-static void rtw_wpath_free_rcu_callback(rtw_rcu_head *head)
-{
-	struct rtw_wds_path *wpath;
-
-	wpath = container_of(head, struct rtw_wds_path, rcu);
-	rtw_mfree(wpath, sizeof(struct rtw_wds_path));
-}
-
-static void rtw_wpath_free_rcu(struct rtw_wds_path *wpath)
-{
-	call_rcu(&wpath->rcu, rtw_wpath_free_rcu_callback);
-}
-#endif
 #endif /* PLATFORM_LINUX */
 
 static void rtw_wds_path_free_rcu(struct rtw_wds_table *tbl, struct rtw_wds_path *wpath);
@@ -478,26 +463,11 @@ struct rtw_wds_gptr {
 #define RTW_WDS_MAX_GPTRS		1024
 
 #ifdef PLATFORM_LINUX
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(3, 0, 0))
 static void rtw_wgptr_free_rcu(struct rtw_wds_gptr *wgptr)
 {
 	kfree_rcu(wgptr, rcu);
 	rtw_mstat_update(MSTAT_TYPE_PHY, MSTAT_FREE, sizeof(struct rtw_wds_gptr));
 }
-#else
-static void rtw_wgptr_free_rcu_callback(rtw_rcu_head *head)
-{
-	struct rtw_wds_gptr *wgptr;
-
-	wgptr = container_of(head, struct rtw_wds_gptr, rcu);
-	rtw_mfree(wgptr, sizeof(struct rtw_wds_gptr));
-}
-
-static void rtw_wgptr_free_rcu(struct rtw_wds_gptr *wgptr)
-{
-	call_rcu(&wgptr->rcu, rtw_wgptr_free_rcu_callback);
-}
-#endif
 #endif /* PLATFORM_LINUX */
 
 static void rtw_wds_gptr_free_rcu(struct rtw_wds_gptr_table *tbl, struct rtw_wds_gptr *wgptr)

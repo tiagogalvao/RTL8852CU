@@ -3478,15 +3478,9 @@ void rtw_iface_dynamic_check_handlder(struct _ADAPTER *a)
 
 #ifdef CONFIG_BR_EXT
 	if (!adapter_use_wds(a)) {
-		#if (LINUX_VERSION_CODE > KERNEL_VERSION(2, 6, 35))
 			rcu_read_lock();
-		#endif /* (LINUX_VERSION_CODE > KERNEL_VERSION(2, 6, 35)) */
 
-		#if (LINUX_VERSION_CODE <= KERNEL_VERSION(2, 6, 35))
-			if (a->pnetdev->br_port
-		#else	/* (LINUX_VERSION_CODE <= KERNEL_VERSION(2, 6, 35)) */
 			if (rcu_dereference(a->pnetdev->rx_handler_data)
-		#endif /* (LINUX_VERSION_CODE <= KERNEL_VERSION(2, 6, 35)) */
 				&& (MLME_IS_STA(a) || MLME_IS_ADHOC(a))) {
 				/* expire NAT2.5 entry */
 				void nat25_db_expire(_adapter *priv);
@@ -3498,9 +3492,7 @@ void rtw_iface_dynamic_check_handlder(struct _ADAPTER *a)
 					a->pppoe_connection_in_progress--;
 			}
 
-		#if (LINUX_VERSION_CODE > KERNEL_VERSION(2, 6, 35))
 			rcu_read_unlock();
-		#endif /* (LINUX_VERSION_CODE > KERNEL_VERSION(2, 6, 35)) */
 	}
 #endif /* CONFIG_BR_EXT */
 #ifdef CONFIG_RTW_CFGVENDOR_RSSIMONITOR

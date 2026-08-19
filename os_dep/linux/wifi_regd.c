@@ -540,26 +540,18 @@ static u8 wiphy_chan_get_rtw_ch_flags(struct ieee80211_channel *chan)
 
 	flags = 0;
 
-	#if (LINUX_VERSION_CODE < KERNEL_VERSION(3, 14, 0))
-	if (chan->flags & (IEEE80211_CHAN_NO_IBSS | IEEE80211_CHAN_PASSIVE_SCAN))
-	#else
 	if (chan->flags & IEEE80211_CHAN_NO_IR)
-	#endif
 		flags |= RTW_CHF_NO_IR;
 	if (chan->flags & IEEE80211_CHAN_RADAR)
 		flags |= RTW_CHF_DFS;
-	#if (LINUX_VERSION_CODE >= KERNEL_VERSION(2, 6, 27))
 	if (chan->flags & IEEE80211_CHAN_NO_HT40PLUS)
 		flags |= RTW_CHF_NO_HT40U;
 	if (chan->flags & IEEE80211_CHAN_NO_HT40MINUS)
 		flags |= RTW_CHF_NO_HT40L;
-	#endif
-	#if (LINUX_VERSION_CODE >= KERNEL_VERSION(3, 9, 0))
 	if (!(rtw_6g_ap && chan->band == NL80211_BAND_6GHZ) && (chan->flags & IEEE80211_CHAN_NO_80MHZ))
 		flags |= RTW_CHF_NO_80MHZ;
 	if (!(rtw_6g_ap && chan->band == NL80211_BAND_6GHZ) && (chan->flags & IEEE80211_CHAN_NO_160MHZ))
 		flags |= RTW_CHF_NO_160MHZ;
-	#endif
 
 	return flags;
 }

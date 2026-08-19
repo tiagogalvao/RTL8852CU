@@ -52,11 +52,9 @@ void dump_drv_version(void *sel)
 
 void dump_drv_cfg(void *sel)
 {
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(2, 6, 24))
 	char *kernel_version = utsname()->release;
 
 	RTW_PRINT_SEL(sel, "\nKernel Version: %s\n", kernel_version);
-#endif
 
 #ifdef CONFIG_RTW_ANDROID
 	RTW_PRINT_SEL(sel, "Android Driver: %d\n", CONFIG_RTW_ANDROID);

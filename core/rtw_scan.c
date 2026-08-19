@@ -2056,12 +2056,6 @@ struct scan_priv {
 #endif
 #endif /* CONFIG_RTW_FSMCONFIG_RTW_FSM */
 
-#if CONFIG_IEEE80211_BAND_6GHZ
-#if (LINUX_VERSION_CODE < KERNEL_VERSION(5, 10, 0))
-	bool pending_6ghz_scan; /* indicate scan 6GHz channels later */
-	bool split_scan_6ghz; /* indicate if current scan is second scan for 6GHz */
-#endif
-#endif
 	u8 reason;
 };
 
@@ -2254,24 +2248,6 @@ static int scan_complete_cb(void *priv, struct rtw_phl_scan_param *param)
 	}
 	#endif /* CONFIG_RTW_SCAN_RAND */
 
-	#if CONFIG_IEEE80211_BAND_6GHZ
-	#if (LINUX_VERSION_CODE < KERNEL_VERSION(5, 10, 0))
-	if ((scan_priv->pending_6ghz_scan == true) &&
-	    (_rtw_scan_abort_check(padapter, __func__) == _FALSE)) {
-		ret = rtw_cfg80211_split_scan_6ghz(padapter);
-		if(ret == _SUCCESS) {
-			RTW_INFO(FUNC_ADPT_FMT" takes %d ms to scan %d channels\n",
-				FUNC_ADPT_ARG(padapter), param->total_scan_time, param->ch_num);
-			RTW_INFO("%s: perform pended scan for 6GHz channels\n", __func__);
-			_free_phl_param(padapter, param);
-			return _SUCCESS;
-		} else {
-			RTW_INFO("%s: 6GHz pended scan FAILED, ret=%d\n", __func__, ret);
-		}
-	}
-	#endif /* LINUX_VERSION_CODE < KERNEL_VERSION(5, 10, 0) */
-	#endif /* CONFIG_IEEE80211_BAND_6GHZ */
-
 	mlmeext_set_scan_state(pmlmeext, SCAN_DISABLE);
 	report_surveydone_event(padapter,
 		scan_priv->reason,
@@ -2334,11 +2310,6 @@ static int scan_start_cb(void *priv, struct rtw_phl_scan_param *param)
 	}
 	#endif /* CONFIG_RTW_SCAN_RAND */
 
-	#if CONFIG_IEEE80211_BAND_6GHZ
-	#if (LINUX_VERSION_CODE < KERNEL_VERSION(5, 10, 0))
-	if (scan_priv->split_scan_6ghz == false)
-	#endif
-	#endif
 	{
 		pmlmeext->sitesurvey_res.bss_cnt = 0;
 		pmlmeext->sitesurvey_res.activate_ch_cnt = 0;
@@ -2839,10 +2810,6 @@ u8 rtw_sitesurvey_cmd(_adapter *padapter, struct sitesurvey_parm *pparm)
 		}
 
 		#if CONFIG_IEEE80211_BAND_6GHZ
-		#if (LINUX_VERSION_CODE < KERNEL_VERSION(5, 10, 0))
-		scan_priv->pending_6ghz_scan = pparm->pending_6ghz_scan;
-		scan_priv->split_scan_6ghz = pparm->split_scan_6ghz;
-		#endif
 
 		if (pparm->scan_6ghz_only) {
 			phl_param->ops = &scan_ops_6g_cb;
@@ -2883,11 +2850,6 @@ u8 rtw_sitesurvey_cmd(_adapter *padapter, struct sitesurvey_parm *pparm)
 	pmlmeext->sitesurvey_res.scan_param = phl_param;
 	_rtw_spinunlock_bh(&pmlmeext->sitesurvey_res.scan_param_lock);
 
-	#if CONFIG_IEEE80211_BAND_6GHZ
-	#if (LINUX_VERSION_CODE < KERNEL_VERSION(5, 10, 0))
-	if (pparm->split_scan_6ghz == false)
-	#endif
-	#endif
 	{
 		/* Do not free scan queue in split scan */
 		rtw_free_network_queue(padapter, _FALSE);
@@ -2969,9 +2931,6 @@ static int roch_start_cb(void *priv, struct rtw_phl_scan_param *param)
 	rtw_cfg80211_set_last_ro_ch_time(padapter);
 	_rtw_memcpy(&pcfg80211_rochinfo->remain_on_ch_channel,
 		&scan_priv->channel, sizeof(struct ieee80211_channel));
-	#if (KERNEL_VERSION(3, 8, 0) > LINUX_VERSION_CODE)
-	pcfg80211_rochinfo->remain_on_ch_type = scan_priv->channel_type;
-	#endif
 	pcfg80211_rochinfo->restore_channel = scan_priv->restore_ch;
 
 	_rtw_spinlock_bh(&padapter->mlmeextpriv.sitesurvey_res.scan_param_lock);

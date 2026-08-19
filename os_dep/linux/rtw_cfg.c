@@ -394,11 +394,6 @@ MODULE_PARM_DESC(rtw_6g_ap, "Enable 6GHz AP mode (opt-in). Only permitted where 
 	" legal compliance in their jurisdiction.");
 
 #if CONFIG_IEEE80211_BAND_6GHZ
-#if (LINUX_VERSION_CODE < KERNEL_VERSION(5, 10, 0))
-uint rtw_split_scan_6ghz = 1; /* 0:disable, 1:enable */
-module_param(rtw_split_scan_6ghz, uint, 0644);
-MODULE_PARM_DESC(rtw_split_scan_6ghz, "Perform a separate scan operation for specific 6GHz channels to reduce overall scan time.");
-#endif /* LINUX_VERSION_CODE < KERNEL_VERSION(5, 10, 0) */
 
 uint rtw_channel_plan_6g = CONFIG_RTW_CHPLAN_6G;
 module_param(rtw_channel_plan_6g, uint, 0644);
@@ -2292,12 +2287,6 @@ int rtw_stbc_cap = 0x13;
 #endif
 #endif
 	registry_par->scan_pch_ex_time = (u16)rtw_scan_pch_ex;
-
-#if CONFIG_IEEE80211_BAND_6GHZ
-#if (LINUX_VERSION_CODE < KERNEL_VERSION(5, 10, 0))
-	registry_par->split_scan_6ghz = rtw_split_scan_6ghz ? true : false;
-#endif
-#endif
 
 #ifdef CONFIG_80211AX_HE
 #ifdef CONFIG_TWT

@@ -109,7 +109,7 @@ const struct ieee80211_channel rtw_6ghz_channels[MAX_CHANNEL_NUM_6G] = {
 const enum nl80211_band _rtw_band_to_nl80211_band[] = {
 	[BAND_ON_24G]	= NL80211_BAND_2GHZ,
 	[BAND_ON_5G]	= NL80211_BAND_5GHZ,
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 4, 0)) && CONFIG_IEEE80211_BAND_6GHZ
+#if CONFIG_IEEE80211_BAND_6GHZ
 	[BAND_ON_6G]	= NL80211_BAND_6GHZ,
 #else
 	[BAND_ON_6G]	= NUM_NL80211_BANDS,
@@ -120,26 +120,17 @@ static_assert(ARRAY_SIZE(_rtw_band_to_nl80211_band) >= BAND_MAX);
 const enum band_type _nl80211_band_to_rtw_band[] = {
 	[NL80211_BAND_2GHZ]	= BAND_ON_24G,
 	[NL80211_BAND_5GHZ]	= BAND_ON_5G,
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(3, 6, 0))
 	[NL80211_BAND_60GHZ]	= BAND_MAX,
-#endif
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 4, 0))
 	#if CONFIG_IEEE80211_BAND_6GHZ
 	[NL80211_BAND_6GHZ]	= BAND_ON_6G,
 	#else
 	[NL80211_BAND_6GHZ]	= BAND_MAX,
 	#endif
-#endif
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 9, 0))
 	[NL80211_BAND_S1GHZ]	= BAND_MAX,	/* around 900MHz, supported by S1G PHYs */
-#endif
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 16, 0)) || (defined(__ANDROID_COMMON_KERNEL__) && LINUX_VERSION_CODE >= KERNEL_VERSION(5, 15, 0))
 	[NL80211_BAND_LC]	= BAND_MAX,	/* light communication band (placeholder) */
-#endif
 };
 static_assert(ARRAY_SIZE(_nl80211_band_to_rtw_band) >= NUM_NL80211_BANDS);
 
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(3, 8, 0))
 const char *nl80211_chan_width_str(enum nl80211_chan_width cwidth)
 {
 	switch (cwidth) {
@@ -155,13 +146,10 @@ const char *nl80211_chan_width_str(enum nl80211_chan_width cwidth)
 		return "80+80";
 	case NL80211_CHAN_WIDTH_160:
 		return "160";
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(3, 11, 0))
 	case NL80211_CHAN_WIDTH_5:
 		return "5";
 	case NL80211_CHAN_WIDTH_10:
 		return "10";
-#endif
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 9, 0))
 	case NL80211_CHAN_WIDTH_1:
 		return "1";
 	case NL80211_CHAN_WIDTH_2:
@@ -172,11 +160,8 @@ const char *nl80211_chan_width_str(enum nl80211_chan_width cwidth)
 		return "8";
 	case NL80211_CHAN_WIDTH_16:
 		return "16";
-#endif
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 18, 0))
 	case NL80211_CHAN_WIDTH_320:
 		return "320";
-#endif
 	default:
 		return "INVALID";
 	};
@@ -214,12 +199,10 @@ u8 rtw_bchbw_to_cfg80211_chan_def(struct wiphy *wiphy, struct cfg80211_chan_def 
 		chdef->width = NL80211_CHAN_WIDTH_80;
 	else if (bw == CHANNEL_WIDTH_160)
 		chdef->width = NL80211_CHAN_WIDTH_160;
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(3, 11, 0))
 	else if (bw == CHANNEL_WIDTH_5)
 		chdef->width = NL80211_CHAN_WIDTH_5;
 	else if (bw == CHANNEL_WIDTH_10)
 		chdef->width = NL80211_CHAN_WIDTH_10;
-#endif /* (LINUX_VERSION_CODE >= KERNEL_VERSION(3, 11, 0)) */
 	else {
 		rtw_warn_on(1);
 		goto exit;
@@ -300,20 +283,14 @@ void rtw_get_bchbw_from_cfg80211_chan_def(struct cfg80211_chan_def *chdef
 		*ch = chan->hw_value;
 		break;
 	case NL80211_CHAN_WIDTH_80P80:
-	#if (LINUX_VERSION_CODE >= KERNEL_VERSION(3, 11, 0))
 	case NL80211_CHAN_WIDTH_5:
 	case NL80211_CHAN_WIDTH_10:
-	#endif
-	#if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 9, 0))
 	case NL80211_CHAN_WIDTH_1:
 	case NL80211_CHAN_WIDTH_2:
 	case NL80211_CHAN_WIDTH_4:
 	case NL80211_CHAN_WIDTH_8:
 	case NL80211_CHAN_WIDTH_16:
-	#endif
-	#if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 18, 0))
 	case NL80211_CHAN_WIDTH_320:
-	#endif
 	default:
 		*ht = 0;
 		*bw = CHANNEL_WIDTH_20;
@@ -339,106 +316,6 @@ RTW_FUNC_2G_5G_ONLY void rtw_get_chbw_from_cfg80211_chan_def(struct cfg80211_cha
 }
 #endif
 
-#elif (LINUX_VERSION_CODE >= KERNEL_VERSION(2, 6, 29))
-const char *nl80211_channel_type_str(enum nl80211_channel_type ctype)
-{
-	switch (ctype) {
-	case NL80211_CHAN_NO_HT:
-		return "NO_HT";
-	case NL80211_CHAN_HT20:
-		return "HT20";
-	case NL80211_CHAN_HT40MINUS:
-		return "HT40-";
-	case NL80211_CHAN_HT40PLUS:
-		return "HT40+";
-	default:
-		return "INVALID";
-	};
-}
-
-enum nl80211_channel_type rtw_bchbw_to_nl80211_channel_type(enum band_type band, u8 ch, u8 bw, u8 offset, u8 ht)
-{
-	rtw_warn_on(!ht && (bw >= CHANNEL_WIDTH_40 || offset != CHAN_OFFSET_NO_EXT));
-
-	if (!ht)
-		return NL80211_CHAN_NO_HT;
-	if (bw >= CHANNEL_WIDTH_40) {
-		if (offset == CHAN_OFFSET_LOWER)
-			return NL80211_CHAN_HT40MINUS;
-		else if (offset == CHAN_OFFSET_UPPER)
-			return NL80211_CHAN_HT40PLUS;
-		else
-			rtw_warn_on(1);
-	}
-	return NL80211_CHAN_HT20;
-}
-
-void rtw_get_bchbw_from_nl80211_channel_type(struct ieee80211_channel *chan, enum nl80211_channel_type ctype
-	, enum band_type *band, u8 *ht, u8 *ch, u8 *bw, u8 *offset)
-{
-	int pri_freq;
-
-	*ch = 0;
-	*band = nl80211_band_to_rtw_band(chan->band);
-	if (*band == BAND_MAX) {
-		RTW_WARN("invalid band:%d\n", chan->band);
-		rtw_warn_on(1);
-		return;
-	}
-
-	pri_freq = rtw_bch2freq(*band, chan->hw_value);
-	if (!pri_freq) {
-		RTW_WARN("invalid channel:%d on %s\n", chan->hw_value, band_str(*band));
-		rtw_warn_on(1);
-		return;
-	}
-	*ch = chan->hw_value;
-
-	switch (ctype) {
-	case NL80211_CHAN_NO_HT:
-		*ht = 0;
-		*bw = CHANNEL_WIDTH_20;
-		*offset = CHAN_OFFSET_NO_EXT;
-		break;
-	case NL80211_CHAN_HT20:
-		*ht = 1;
-		*bw = CHANNEL_WIDTH_20;
-		*offset = CHAN_OFFSET_NO_EXT;
-		break;
-	case NL80211_CHAN_HT40MINUS:
-		*ht = 1;
-		*bw = CHANNEL_WIDTH_40;
-		*offset = CHAN_OFFSET_LOWER;
-		break;
-	case NL80211_CHAN_HT40PLUS:
-		*ht = 1;
-		*bw = CHANNEL_WIDTH_40;
-		*offset = CHAN_OFFSET_UPPER;
-		break;
-	default:
-		*ht = 0;
-		*bw = CHANNEL_WIDTH_20;
-		*offset = CHAN_OFFSET_NO_EXT;
-		RTW_INFO("unsupported ctype:%s\n", nl80211_channel_type_str(ctype));
-		rtw_warn_on(1);
-	};
-}
-
-#if CONFIG_ALLOW_FUNC_2G_5G_ONLY
-RTW_FUNC_2G_5G_ONLY enum nl80211_channel_type rtw_chbw_to_nl80211_channel_type(u8 ch, u8 bw, u8 offset, u8 ht)
-{
-	return rtw_bchbw_to_nl80211_channel_type(rtw_is_2g_ch(ch) ? BAND_ON_24G : BAND_ON_5G, ch, bw, offset, ht);
-}
-
-RTW_FUNC_2G_5G_ONLY void rtw_get_chbw_from_nl80211_channel_type(struct ieee80211_channel *chan, enum nl80211_channel_type ctype
-	, u8 *ht, u8 *ch, u8 *bw, u8 *offset)
-{
-	enum band_type band;
-
-	rtw_get_bchbw_from_nl80211_channel_type(chan, ctype, &band, ht, ch, bw, offset);
-}
-#endif
-#endif /* (LINUX_VERSION_CODE >= KERNEL_VERSION(2, 6, 29)) */
 
 #endif /* CONFIG_IOCTL_CFG80211 */
 

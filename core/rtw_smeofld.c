@@ -17,7 +17,6 @@
 #ifdef CONFIG_CFG80211_SME_OFFLOAD
 
 
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(3, 3, 0))
 int cfg80211_rtw_probe_client(struct wiphy *wiphy,
 			      struct net_device *ndev,
 			      const u8 *peer,
@@ -26,9 +25,7 @@ int cfg80211_rtw_probe_client(struct wiphy *wiphy,
 	RTW_INFO(FUNC_NDEV_FMT"\n", FUNC_NDEV_ARG(ndev));
 	return 0;
 }
-#endif
 
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(2, 6, 32)
 static size_t
 rtw_sme_alloc_auth_data(const struct cfg80211_auth_request *req,
 			struct rtw_sme_auth_data **pp)
@@ -65,13 +62,8 @@ rtw_sme_alloc_auth_data(const struct cfg80211_auth_request *req,
 
 	*pp = NULL;
 
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(4, 10, 0)
 	auth_data = req->auth_data;
 	auth_data_len = req->auth_data_len;
-#else
-	auth_data = req->sae_data;
-	auth_data_len = req->sae_data_len;
-#endif
 
 	chan = req->bss->channel;
 	tx_band = nl80211_band_to_rtw_band(chan->band);
@@ -634,9 +626,7 @@ static int rtw_sme_pre_assoc(struct wiphy *wiphy, struct net_device *ndev,
 	conn_param->ht_capa_mask = req->ht_capa_mask;
 	conn_param->vht_capa = req->vht_capa;
 	conn_param->vht_capa_mask = req->vht_capa_mask;
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(4, 6, 0)
 	conn_param->pbss = 0;		/* don't care */
-#endif
 
 	if (conn_param->crypto.n_ciphers_pairwise == 0 &&
 	    conn_param->crypto.wpa_versions != 0) {
@@ -860,15 +850,11 @@ int cfg80211_rtw_assoc(struct wiphy *wiphy, struct net_device *ndev,
 		/* there's an ongoing assoc req, finish it */
 		RTW_INFO("%s(): free existing assoc\n", __FUNCTION__);
 		_cancel_timer_ex(&mlme_priv->sme_assoc_timer);
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(6, 0, 0))
 		struct cfg80211_assoc_failure data = {
 				.timeout = true,
 				.bss[0] = mlme_priv->cfg80211_sme_assoc_bss,
 		};
 		cfg80211_assoc_failure(ndev, &data);
-#else /*LINUX_VERSION_CODE < KERNEL_VERSION(6, 0, 0)*/
-		cfg80211_assoc_timeout(ndev, mlme_priv->cfg80211_sme_assoc_bss);
-#endif/*LINUX_VERSION_CODE >= KERNEL_VERSION(6, 0, 0)*/
 		mlme_priv->cfg80211_sme_assoc_bss = NULL;
 	}
 	mlme_priv->cfg80211_sme_assoc_bss = req->bss;
@@ -907,7 +893,6 @@ static void sme_cfg80211_rx_assoc_resp(_adapter *padapter,
 				       int uapsd_queues)
 {
 	struct mlme_priv *priv = &padapter->mlmepriv;
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 1, 0))
 	unsigned short frame_type, ie_offset = 0;
 	u8* areq_ie = NULL;
 	u32 areq_ielen = 0;
@@ -922,8 +907,7 @@ static void sme_cfg80211_rx_assoc_resp(_adapter *padapter,
 	areq_ie = priv->assoc_req + IEEE80211_MGMT_HDR_LEN + ie_offset;
 	areq_ielen = priv->assoc_req_len - IEEE80211_MGMT_HDR_LEN - ie_offset;
 	if (ie_offset > 0) {
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(6, 0, 0))
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(6, 7, 0))
+#if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 7, 0)
 		struct cfg80211_rx_assoc_resp_data resp = {
 			.links[0].bss = bss,
 			.buf = pframe,
@@ -943,20 +927,7 @@ static void sme_cfg80211_rx_assoc_resp(_adapter *padapter,
 		};
 #endif
 		cfg80211_rx_assoc_resp(padapter->pnetdev, &resp);
-#else/*KERVER 5.1.0-6.0.0*/
-		cfg80211_rx_assoc_resp(padapter->pnetdev,
-				       bss,
-				       pframe,
-				       pkt_len,
-				       uapsd_queues,
-				       areq_ie,
-				       areq_ielen);
-#endif/*KERNEL_VERSION(6, 0, 0))*/
 	}
-#else/*KERVER < 5.1.0*/
-	cfg80211_rx_assoc_resp(padapter->pnetdev, bss, pframe,
-			       pkt_len, uapsd_queues);
-#endif/*KERNEL_VERSION(5, 1, 0))*/
 }
 
 void rtw_sme_onassocrsp(_adapter *padapter, struct _ADAPTER_LINK *padapter_link,
@@ -1186,17 +1157,9 @@ static size_t rtw_sme_build_disassoc(struct _ADAPTER *padapter,
 	 */
 	hdr = (struct rtw_ieee80211_hdr_3addr *)pos;
 	set_frame_sub_type(hdr, WIFI_DEAUTH); /* type and subtype */
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(6, 0, 0))
 	_rtw_memcpy(hdr->addr1, req->ap_addr, ETH_ALEN);
-#else
-	_rtw_memcpy(hdr->addr1, req->bss->bssid, ETH_ALEN);
-#endif
 	_rtw_memcpy(hdr->addr2, adapter_mac_addr(padapter), ETH_ALEN);
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(6, 0, 0))
 	_rtw_memcpy(hdr->addr3, req->ap_addr, ETH_ALEN);
-#else
-	_rtw_memcpy(hdr->addr3, req->bss->bssid, ETH_ALEN);
-#endif
 	pos += sizeof(struct rtw_ieee80211_hdr_3addr);
 
 	/* reason code */
@@ -1277,7 +1240,6 @@ int cfg80211_rtw_disassoc(struct wiphy *wiphy,
 
 	return 0;
 }
-#endif /* LINUX_VERSION_CODE >= KERNEL_VERSION(2, 6, 30) */
 
 void rtw_cfg80211_sme_indicate_disconnect(_adapter *padapter, u16 reason,
 					  u8 locally_generated)
@@ -1306,13 +1268,8 @@ void rtw_cfg80211_sme_indicate_disconnect(_adapter *padapter, u16 reason,
 		pos += sizeof(struct rtw_ieee80211_hdr_3addr);
 		*(u16 *)pos = cpu_to_le16(reason);
 
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 11, 0))
 		cfg80211_tx_mlme_mgmt(padapter->pnetdev, deauth_buf,
 				      sizeof(deauth_buf), false);
-#else
-		cfg80211_tx_mlme_mgmt(padapter->pnetdev, deauth_buf,
-				      sizeof(deauth_buf));
-#endif
 		_rtw_spinlock_bh(&pwdev_priv->connect_req_lock);
 		rtw_wdev_free_connect_req(pwdev_priv);
 		_rtw_spinunlock_bh(&pwdev_priv->connect_req_lock);
@@ -1431,16 +1388,11 @@ void rtw_cfg80211_assoc_timeout_handler(void *ctx)
 	_rtw_spinlock_bh(&mlme_priv->lock);
 	if (mlme_priv->cfg80211_sme_assoc_bss) {
 		RTW_INFO("%s(): association timeout\n", __FUNCTION__);
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(6, 0, 0))
 		struct cfg80211_assoc_failure data = {
 			.timeout = true,
 			.bss[0] = mlme_priv->cfg80211_sme_assoc_bss,
 		};
 		cfg80211_assoc_failure(padapter->pnetdev, &data);
-#else/*LINUX_VERSION_CODE < KERNEL_VERSION(6, 0, 0)*/
-		cfg80211_assoc_timeout(padapter->pnetdev,
-				       mlme_priv->cfg80211_sme_assoc_bss);
-#endif/*LINUX_VERSION_CODE >= KERNEL_VERSION(6, 0, 0)*/
 		mlme_priv->cfg80211_sme_assoc_bss = NULL;
 	} else {
 		RTW_INFO("%s(): association timeout but no correspong bss recorded\n",

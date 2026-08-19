@@ -572,12 +572,6 @@ struct registry_priv {
 #endif
 #endif
 
-#if CONFIG_IEEE80211_BAND_6GHZ
-#if (LINUX_VERSION_CODE < KERNEL_VERSION(5, 10, 0))
-	bool split_scan_6ghz;
-#endif
-#endif
-
 #ifdef CONFIG_80211AX_HE
 #ifdef CONFIG_TWT
 	u8 twt_en;

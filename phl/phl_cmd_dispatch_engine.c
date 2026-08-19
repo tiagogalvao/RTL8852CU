@@ -510,6 +510,8 @@ _disp_eng_get_dispr_by_idx(struct phl_info_t *phl, u8 band_idx, void **dispr)
 		PHL_WARN("%s invalid input :%d\n", __func__, band_idx);
 		return RTW_PHL_STATUS_INVALID_PARAM;
 	}
+	if (disp_eng->dispatcher[band_idx] == NULL)
+		return RTW_PHL_STATUS_FAILURE;
 	(*dispr) = disp_eng->dispatcher[band_idx];
 	return RTW_PHL_STATUS_SUCCESS;
 }
@@ -527,6 +529,8 @@ phl_disp_eng_register_module(struct phl_info_t *phl,
 		PHL_WARN("%s invalid input :%d\n", __func__, band_idx);
 		return RTW_PHL_STATUS_INVALID_PARAM;
 	}
+	if (disp_eng->dispatcher[idx] == NULL)
+		return RTW_PHL_STATUS_FAILURE;
 
 	return dispr_register_module(disp_eng->dispatcher[idx], id, ops);
 }
@@ -543,6 +547,8 @@ phl_disp_eng_deregister_module(struct phl_info_t *phl,
 		PHL_WARN("%s invalid input :%d\n", __func__, band_idx);
 		return RTW_PHL_STATUS_INVALID_PARAM;
 	}
+	if (disp_eng->dispatcher[idx] == NULL)
+		return RTW_PHL_STATUS_FAILURE;
 
 	return dispr_deregister_module(disp_eng->dispatcher[idx], id);
 }
@@ -810,8 +816,11 @@ phl_disp_eng_notify_dev_io_status(struct phl_info_t *phl,
 	struct phl_cmd_dispatch_engine *disp_eng = &(phl->disp_eng);
 	u8 i = 0;
 
-	for (i = 0; i < disp_eng->phy_num; i++)
+	for (i = 0; i < disp_eng->phy_num; i++) {
+		if (disp_eng->dispatcher[i] == NULL)
+			continue;
 		dispr_notify_dev_io_status(disp_eng->dispatcher[i], mdl_id, allow_io);
+	}
 
 	return RTW_PHL_STATUS_SUCCESS;
 }
@@ -822,6 +831,8 @@ void phl_disp_eng_notify_shall_stop(struct phl_info_t *phl, bool surprise)
 	u8 i = 0;
 
 	for (i = 0; i < disp_eng->phy_num; i++) {
+		if (disp_eng->dispatcher[i] == NULL)
+			continue;
 		if (is_dispr_started(disp_eng->dispatcher[i]))
 			dispr_notify_shall_stop(disp_eng->dispatcher[i], surprise);
 	}
@@ -832,12 +843,18 @@ u8 phl_disp_eng_is_fg_empty(struct phl_info_t *phl, u8 band_idx)
 	struct phl_cmd_dispatch_engine *disp_eng = &(phl->disp_eng);
 	u8 i = 0;
 
-	if (band_idx != HW_BAND_MAX)
+	if (band_idx != HW_BAND_MAX) {
+		if (disp_eng->dispatcher[band_idx] == NULL)
+			return true;
 		return dispr_is_fg_empty(disp_eng->dispatcher[band_idx]);
+	}
 
-	for (i = 0; i < disp_eng->phy_num; i++)
+	for (i = 0; i < disp_eng->phy_num; i++) {
+		if (disp_eng->dispatcher[i] == NULL)
+			continue;
 		if (false == dispr_is_fg_empty(disp_eng->dispatcher[i]))
 			return false;
+	}
 
 	return true;
 }

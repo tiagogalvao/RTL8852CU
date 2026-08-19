@@ -144,9 +144,6 @@ enum lock_type {
 			#define _os_dbgdump_c_lmt _dbgdump_c
 		#endif
 	#else
-		#if (LINUX_VERSION_CODE < KERNEL_VERSION(2, 6, 24))
-			#define KERN_CONT
-		#endif
 		#define _os_dbgdump_c(fmt, arg...)	_dbgdump(KERN_CONT fmt, ##arg)
 		#define _os_dbgdump_c_lmt(fmt, arg...)	_dbgdump(KERN_CONT fmt, ##arg)
 	#endif

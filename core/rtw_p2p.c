@@ -18,9 +18,6 @@
 
 #ifdef CONFIG_P2P
 
-#if (LINUX_VERSION_CODE < KERNEL_VERSION(2, 6, 37))
-	#error "Linux kernel version is too old to enable CONFIG_P2P"
-#endif
 #ifndef CONFIG_IOCTL_CFG80211
 	#error "Enable CONFIG_P2P without CONFIG_IOCTL_CFG80211"
 #endif

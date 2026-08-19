@@ -164,21 +164,6 @@ echo "Kernel ARCH: ${KARCH}"
 #echo ": ${GARCH} (architecture to send to gcc)"
 
 SMEM=$(LC_ALL=C free | awk '/Mem:/ { print $2 }')
-sproc=$(nproc)
-# avoid Out of Memory condition in low-RAM systems by limiting core usage
-if [ "$sproc" -gt 1 ]; then
-	if [ "$SMEM" -lt 1400000 ]
-	then
-		sproc=2
-	fi
-	if [ "$SMEM" -lt 700000 ]
-	then
-		sproc=1
-	fi
-fi
-
-# display number of in-use processing units / total processing units
-echo "Processing units: ${sproc}/$(nproc) (in-use/total)"
 
 # display total system memory
 echo "Memory: ${SMEM}"
@@ -370,7 +355,7 @@ if ! command -v dkms >/dev/null 2>&1; then
 
 	make clean >/dev/null 2>&1
 
-	make -j"${sproc}"
+	make -j6
 	RESULT=$?
 
 	if [ "$RESULT" != "0" ]; then

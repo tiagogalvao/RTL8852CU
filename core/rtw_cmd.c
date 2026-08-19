@@ -1398,6 +1398,9 @@ u8 rtw_set_chbw_cmd(_adapter *padapter, struct _ADAPTER_LINK *padapter_link,
 	struct cmd_priv *pcmdpriv = &adapter_to_dvobj(padapter)->cmdpriv;
 	struct submit_ctx sctx;
 	u8 res = _SUCCESS;
+#ifdef DBG_CHANSET_TIMING
+	systime chbw_t0 = rtw_get_current_time();
+#endif
 
 
 	RTW_INFO(FUNC_NDEV_FMT" band:%d, ch:%u, bw:%u, ch_offset:%u\n",
@@ -1446,6 +1449,9 @@ u8 rtw_set_chbw_cmd(_adapter *padapter, struct _ADAPTER_LINK *padapter_link,
 
 		if (res == _SUCCESS && (flags & RTW_CMDF_WAIT_ACK)) {
 			rtw_sctx_wait(&sctx, __func__);
+#ifdef DBG_CHANSET_TIMING
+			RTW_INFO("[CHANSET_TIMING] total=%ums\n", rtw_get_passing_time_ms(chbw_t0));
+#endif
 			_rtw_mutex_lock_interruptible(&pcmdpriv->sctx_mutex);
 			if (sctx.status == RTW_SCTX_SUBMITTED)
 				pcmdobj->sctx = NULL;

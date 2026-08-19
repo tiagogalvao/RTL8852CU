@@ -72,8 +72,6 @@ enum rtw_phl_status phl_disp_eng_set_cur_cmd_info(struct phl_info_t *phl, u8 ban
 enum rtw_phl_status phl_disp_eng_query_cur_cmd_info(struct phl_info_t *phl, u8 band_idx,
 						 struct phl_module_op_info *op_info);
 
-void rtw_phl_dump_mdl(struct phl_msg *msg, const char *caller);
-
 enum rtw_phl_status phl_disp_eng_set_bk_module_info(struct phl_info_t *phl, u8 band_idx,
 						enum phl_module_id id, struct phl_module_op_info *op_info);
 enum rtw_phl_status phl_disp_eng_query_bk_module_info(struct phl_info_t *phl, u8 band_idx,

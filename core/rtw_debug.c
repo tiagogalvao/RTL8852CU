@@ -6865,6 +6865,9 @@ int proc_get_chan(struct seq_file *m, void *v)
 	struct _ADAPTER_LINK *padapter_link;
 	u8 lidx;
 
+	if (!padapter->phl_role)
+		return 0;
+
 	for (lidx = 0; lidx < padapter->phl_role->rlink_num; lidx++) {
 		padapter_link = GET_LINK(padapter, lidx);
 		RTW_PRINT_SEL(m, "ch=%d, ch_offset=%d, bw=%d\n",

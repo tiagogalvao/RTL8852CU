@@ -1320,9 +1320,18 @@ enum rtw_phl_status phl_rx_reorder(struct phl_info_t *phl_info,
 
 	/* if the mpdu is fragmented, don't reorder */
 	if (meta->more_frag || meta->frag_num) {
-		PHL_TRACE(COMP_PHL_RECV, _PHL_ERR_,
-		          "Receive QoS Data with more_frag=%u, frag_num=%u\n",
-		          meta->more_frag, meta->frag_num);
+		/* Routine on a busy channel, not an error condition; sample
+		 * instead of logging every occurrence (see stainfo_lost_cnt
+		 * below for why unthrottled per-packet printk() is a problem
+		 * here).
+		 */
+		static u32 frag_cnt;
+
+		if ((frag_cnt++ % 2000) == 0) {
+			PHL_TRACE(COMP_PHL_RECV, _PHL_ERR_,
+			          "Receive QoS Data with more_frag=%u, frag_num=%u (x%u)\n",
+			          meta->more_frag, meta->frag_num, frag_cnt);
+		}
 		goto dont_reorder;
 	}
 
@@ -1331,9 +1340,20 @@ enum rtw_phl_status phl_rx_reorder(struct phl_info_t *phl_info,
 		sta = rtw_phl_get_stainfo_by_macid(phl_info, meta->macid);
 
 	if (!sta) {
-		PHL_TRACE(COMP_PHL_RECV, _PHL_WARNING_,
-		          "%s(): stainfo not found, bb_sel=%u, cam=%u, macid=%u\n",
-		          __FUNCTION__, meta->bb_sel, meta->addr_cam, meta->macid);
+		/* Normal and extremely frequent in monitor mode (every foreign
+		 * frame overheard fails this lookup). Sample instead of logging
+		 * every occurrence: unthrottled printk() here was flooding the
+		 * console under monitor-mode capture load, which risked starving
+		 * other work.
+		 */
+		static u32 stainfo_lost_cnt;
+
+		if ((stainfo_lost_cnt++ % 2000) == 0) {
+			PHL_TRACE(COMP_PHL_RECV, _PHL_WARNING_,
+			          "%s(): stainfo not found, bb_sel=%u, cam=%u, macid=%u (x%u)\n",
+			          __FUNCTION__, meta->bb_sel, meta->addr_cam, meta->macid,
+			          stainfo_lost_cnt);
+		}
 		goto dont_reorder;
 	}
 	/* Ignore TDLS action frames for rx-reorder */

@@ -1,6 +1,6 @@
 # Bug Patterns Playbook
 
-This document has two parts. **Part 1** abstracts three bug *shapes* found and fixed
+This document has two parts. **Part 1** abstracts four bug *shapes* found and fixed
 in this repo (a Linux out-of-tree WiFi driver, `rtl8852cu`) into transferable
 patterns — if you are an AI or a person auditing an *unfamiliar* codebase, that part
 is written to be useful there too, not just here. **Part 2** is a plain changelog of
@@ -13,11 +13,13 @@ If you only care about hunting for bugs elsewhere, read Part 1 and skip Part 2.
 
 # Part 1: Transferable patterns
 
-Two of the three are null-pointer-dereference shapes; the third is about verifying
-bulk automated code transformations. All three share a common trait: they produce
-code that **compiles cleanly and passes a casual review**, and only fail at runtime
-under a specific condition that's easy to not think to test. That's what makes them
-worth documenting — a linter or a compiler will not catch any of them.
+Three of the four are null-pointer-dereference or dead-guard shapes — a check that's
+supposed to prevent a bad state from being reached but doesn't, in practice; the
+fourth is about verifying bulk automated code transformations. All four share a
+common trait: they produce code that **compiles cleanly and passes a casual review**,
+and only fail at runtime under a specific condition that's easy to not think to test.
+That's what makes them worth documenting — a linter or a compiler will not catch any
+of them.
 
 ## Pattern A: Async-dispatch-vs-teardown race
 
@@ -121,6 +123,112 @@ return RTW_PHL_STATUS_SUCCESS;
 
 The fix in every case mirrors a guard idiom the *same file* already used somewhere
 else for the *same field* — no new style invented, just propagated.
+
+### Worked example 3: `adapter->phl_role`
+
+Same shape again, a different subsystem. `core/rtw_phl.c`'s `rtw_hw_iface_deinit()`
+sets `adapter->phl_role = NULL` during interface teardown. `phl/phl_chan.c` funnels
+almost every channel/bandwidth operation through this same field (passed down as
+`wifi_role` or `wrole`), and it dereferenced it — via `wifi_role->phl_com->...` — with
+no check at all:
+
+```c
+// rtw_phl_cmd_set_ch_bw() — before
+struct phl_info_t *phl_info = wifi_role->phl_com->phl_priv;
+void *drv = wifi_role->phl_com->drv_priv;
+```
+
+This one is confirmed live, not theoretical: it crashed on real hardware via the
+legacy Wireless-Extensions ioctl path (`SIOCSIWFREQ` → `rtw_wx_set_freq()` →
+`set_bch_bwmode()` → `rtw_hw_set_ch_bw()`, which passes `a->phl_role` straight through
+as `wifi_role`), with a full kernel Oops naming this exact function and offset
+(`RIP: rtw_phl_cmd_set_ch_bw+0x2d/0x1d0 [8852cu]`) and killing the calling process.
+
+This pattern's own advice — "once you find one instance, the same field almost always
+has more than one unguarded dereference site" — held again. Grepping the same
+`wifi_role->phl_com`/`wrole->phl_com` shape in the same file turned up three more:
+
+- `rtw_phl_cmd_chg_op_chdef()` — identical shape, currently zero callers anywhere in
+  the tree. Not a live bug today (nothing can reach it with a bad `wrole`, because
+  nothing reaches it at all), but guarded anyway for consistency, matching worked
+  example 2's "propagate the same idiom" precedent above — cheap, and ready if a
+  caller is added later.
+- `rtw_phl_get_cur_ch()` — one real caller, `proc_get_chan()` in `core/rtw_debug.c`
+  (a `/proc/net/rtl8852cu/<if>/chan` read handler). Unguarded internally.
+- `rtw_phl_get_cur_hal_chdef()` — one real caller, `rtw_get_oper_chdef()`. This one
+  turned out to be a **false positive at the call site** (see "Avoiding false
+  positives" below) — the caller already checks `!adapter->phl_role` before calling
+  in. Guarded internally anyway, since the function is a general PHL-layer API that
+  could gain other callers later, and the fix is free.
+
+A fifth site turned up in a different file, by following this pattern's other piece of
+advice — check sibling call sites, not just the function you started from.
+`proc_get_chan()` itself, the caller of `rtw_phl_get_cur_ch()` above, dereferences
+`padapter->phl_role->rlink_num` directly, one line *before* it ever calls the
+(now-also-guarded) getter — so guarding the getter alone would not have closed this
+one; the real fix has to be at this call site too:
+
+```c
+// core/rtw_debug.c, proc_get_chan() — before
+for (lidx = 0; lidx < padapter->phl_role->rlink_num; lidx++) {
+```
+```c
+// after
+if (!padapter->phl_role)
+    return 0;
+
+for (lidx = 0; lidx < padapter->phl_role->rlink_num; lidx++) {
+```
+
+**A boundary worth naming explicitly, since it's not what this pattern's original
+framing calls out:** the "asynchronous" risk category isn't only the driver's own
+internal message/dispatch queue. A raw ioctl syscall and a procfs read handler are
+*also* invoked with no ordering guarantee relative to whatever else the driver is
+doing internally — userspace can call either at literally any moment, including
+exactly the window where a teardown function has just nulled the field. Same shape,
+same fix, different (and easy to overlook) trigger mechanism.
+
+### Worked example 4: `rtw_netdev_priv(ndev)` racing cfg80211's own deferred event workqueue
+
+`os_dep/linux/ioctl_cfg80211.c`'s key-management callbacks (`cfg80211_rtw_del_key()`,
+`cfg80211_rtw_add_key()`, `cfg80211_rtw_set_default_key()`) all open the same way:
+
+```c
+_adapter *padapter = (_adapter *)rtw_netdev_priv(ndev);
+struct security_priv *psecuritypriv = &padapter->securitypriv;
+```
+
+— no check that `rtw_netdev_priv(ndev)` (a driver-specific double-indirection macro,
+not the plain kernel `netdev_priv()`) actually returned a live adapter before
+dereferencing it. Confirmed live via two byte-identical kernel Oopses, two hours apart
+(`journalctl -k`, both showing `CR2: 00000000000029d8` and
+`RIP: cfg80211_rtw_del_key+0x35/0x120 [8852cu]`), both during a real disconnect from a
+live AP — the fault address itself is the tell: `0x29d8` is exactly
+`offsetof` into the adapter struct that a NULL base plus this function's field access
+would produce, not a bare `0x0`, which is what pinned this down to "the adapter
+pointer is NULL" rather than some other field.
+
+What makes the teardown side worth calling out on its own here: it isn't the driver's
+own dispatch engine this time. `rtw_disconnect()` calls the cfg80211-core API
+`cfg80211_disconnected()`, which is *documented* to defer its real work to a workqueue
+rather than running inline — precisely so drivers can call it from restrictive
+contexts. `rtw_disconnect()` then keeps running and finishes its own teardown. Some
+time later — on a kworker thread, via `cfg80211_event_work` →
+`__cfg80211_disconnected()` — cfg80211 core calls back into this driver's `del_key` op
+as part of *its own* generic key-cleanup, by which point something `rtw_disconnect()`
+already tore down is gone. Same race shape as this pattern's other examples, but the
+async boundary is a framework callback whose timing the driver doesn't control at all,
+not even indirectly through its own queue.
+
+Two boots, two hours apart, byte-identical fault — reproducible, not a fluke. Found
+without reproducing it live: the crash was still sitting in `journalctl`'s persistent,
+cross-boot log (`journalctl --list-boots`, then `journalctl -b <N> -k`), which is worth
+remembering before assuming a "lost" crash needs a fresh repro to chase.
+
+Fixed all three call sites with the same guard idiom already used in worked examples
+1–3 (`if (!padapter) { log; return; }`), and checked the fourth sibling in the same
+file, `cfg80211_rtw_set_default_mgmt_key()` — it doesn't touch `padapter` at all, so it
+was already safe.
 
 ## Pattern B: newly-reachable dead code exposes a latent NULL-return gap
 
@@ -233,6 +341,81 @@ semantic model — whatever the language's real meaning layer is), not the
 transformed source text itself. This generalizes well beyond C preprocessor
 directives: the same failure mode applies to any large LLM-driven or scripted
 find-and-replace pass over a codebase.
+
+## Pattern D: a guard's trigger condition is compiled out, so the guard is permanently dead
+
+**Shape:** an expensive or noisy code path has a runtime early-exit guard in front of
+it — `if (some_mode_flag == EXPECTED_VALUE) { skip / return / goto cheap_path; }` —
+that looks like real protection on a read of the function. But the *only* code that
+would ever set `some_mode_flag` to `EXPECTED_VALUE` sits behind a compile-time flag
+that is never actually defined in the real build (its own `#define` site is itself
+gated behind a *different* condition — another flag, a platform check, an
+"only for standalone compile-checking" branch — that never evaluates true for any real
+target). The guard is syntactically present, semantically dead: `some_mode_flag` can
+never take the value the guard checks for, so the branch it protects runs
+unconditionally, every time, forever — not just in the rare case the guard's author
+was trying to special-case.
+
+**Why this is easy to miss in review:** the guard reads as correct and the code
+compiles clean — no dangling reference, no type error, nothing a compiler or linter
+flags. Confirming it's dead requires tracing the *setter*, not the checker: find every
+place the flag gets assigned the value the guard is looking for, then check whether
+*that* code is itself reachable given the actual `Makefile`/build-config `#define`s —
+not just whether it exists somewhere in the source tree. Grepping for the guard itself
+tells you nothing; you have to grep for what feeds it.
+
+### Worked example: `CONFIG_PHL_SNIFFER_SUPPORT` / `phl_rx_reorder()`
+
+`phl/phl_rx.c`'s per-packet receive-reorder function has an early exit clearly meant
+to skip its expensive station-lookup/reorder logic entirely while the radio is in
+monitor/sniffer mode (where "no station found" is the *normal* case for every foreign
+frame overheard, not an error):
+
+```c
+if (phl_info->phl_com->drv_mode == RTW_DRV_MODE_SNIFFER) {
+    goto dont_reorder;
+}
+```
+
+The only place that sets `drv_mode = RTW_DRV_MODE_SNIFFER` is inside
+`rtw_phl_enter_mon_mode()`, itself wrapped in `#ifdef CONFIG_PHL_SNIFFER_SUPPORT`. That
+flag has exactly two possible `#define` sites in `phl/phl_config.h`: one gated behind
+`PHL_FEATURE_NONE` (only true for a `phl`-only standalone compile check — a real Linux
+build defines `PHL_PLATFORM_LINUX`, which takes the *other* branch, `PHL_FEATURE_NIC`),
+and one gated behind `CONFIG_SNIFFER_SUPPORT` (a different, driver-level flag that is
+never defined anywhere — not in the `Makefile`, not in any header). For every real
+build of this driver, `CONFIG_PHL_SNIFFER_SUPPORT` is undefined, `drv_mode` can never
+become `RTW_DRV_MODE_SNIFFER`, and the guard above never fires — meaning every single
+received frame in monitor mode, which is virtually all of them (that's the point of
+monitor mode), falls through to a station lookup that's *guaranteed* to fail, hitting
+an unconditional, unrate-limited `printk()`.
+
+Confirmed by two independent pieces of hardware evidence: a live capture in this
+session showing the log volume drop from "one line per packet" to a handful once
+rate-limited, and — independently, from a different investigation of the same driver —
+a captured `journalctl` burst showing **this exact line 144,782 times in about two
+seconds**, immediately preceding a hard hang that needed a physical reset. Not a crash
+with a backtrace — a self-inflicted `printk` storm, real enough to take the whole
+machine down with it.
+
+**The fix wasn't re-wiring the dead flag** — too large a change to make confidently
+without knowing why it was disabled in the first place (see "Avoiding false positives"
+below for why that caution matters generally). Instead: rate-limit the two log calls
+this guard was supposed to make unreachable, directly, with a static per-call counter
+sampling 1-in-2000 rather than every occurrence. Smaller blast radius, fixes the actual
+symptom (resource exhaustion from log volume) regardless of whether the dead guard is
+ever revived, and doesn't guess at unwinding a compile-time flag whose disablement
+might have been deliberate — an incomplete or known-buggy feature, not just an
+oversight. Nothing in the source says which, and that ambiguity is exactly why the
+larger fix wasn't attempted.
+
+**How to hunt for this pattern specifically:** for every runtime guard that checks a
+mode/state flag against one specific value, find every assignment to that flag across
+the tree, then check each assigning site's own compile-time reachability against the
+*actual* build configuration — not just whether the assignment exists in a file that
+gets compiled. A guard whose trigger condition can never occur is worse than no guard
+at all: it looks like the noisy/expensive case is handled, so nobody thinks to check
+it until the volume itself becomes the incident.
 
 ## Avoiding false positives (this matters as much as finding real ones)
 
@@ -446,3 +629,15 @@ generalizes to other codebases.
   rework, not a driver bug. Out of scope to chase further here, but worth knowing if
   this ever looks broken again on this box: check the kernel side before assuming
   the driver regressed.
+
+- **`6d03105` — Fix monitor-mode crashes and RX log flood.** Three defects found
+  investigating reports of wpa_supplicant hangs and a system freeze during
+  monitor-mode/Bully/wifite usage: an unthrottled per-packet log flood in
+  `phl_rx_reorder()` (Pattern D), a NULL-deref in the channel/bandwidth command path
+  reachable via the legacy WEXT ioctl (`rtw_phl_cmd_set_ch_bw()` and three sibling
+  functions, Pattern A worked example 3), and a NULL-deref in the cfg80211
+  key-management callbacks reachable via cfg80211's own deferred disconnect-cleanup
+  workqueue (Pattern A worked example 4) — the last one confirmed via a real,
+  byte-identical-twice kernel Oops recovered from `journalctl`'s persistent
+  cross-boot log rather than a fresh live repro. See Part 1 above for the full
+  technical write-up of each.

@@ -1680,11 +1680,23 @@ static int cfg80211_rtw_add_key(struct wiphy *wiphy, struct net_device *ndev
 	struct ieee_param *param = NULL;
 	int ret = 0;
 	_adapter *padapter = (_adapter *)rtw_netdev_priv(ndev);
-	struct wireless_dev *rtw_wdev = padapter->rtw_wdev;
-	struct mlme_priv *pmlmepriv = &padapter->mlmepriv;
+	struct wireless_dev *rtw_wdev;
+	struct mlme_priv *pmlmepriv;
 #ifdef CONFIG_TDLS
 	struct sta_info *ptdls_sta;
 #endif /* CONFIG_TDLS */
+
+	if (!padapter) {
+		/* Same unguarded-adapter shape as cfg80211_rtw_del_key() above
+		 * -- see its comment.
+		 */
+		RTW_ERR("%s: called with no adapter for ndev %s\n",
+			__func__, ndev ? ndev->name : "(null)");
+		return -1;
+	}
+
+	rtw_wdev = padapter->rtw_wdev;
+	pmlmepriv = &padapter->mlmepriv;
 
 	if (mac_addr)
 		RTW_INFO(FUNC_NDEV_FMT" adding key for " MAC_FMT "\n", FUNC_NDEV_ARG(ndev), MAC_ARG(mac_addr));
@@ -2027,7 +2039,22 @@ static int cfg80211_rtw_del_key(struct wiphy *wiphy, struct net_device *ndev
 	, u8 key_index, bool pairwise, const u8 *mac_addr)
 {
 	_adapter *padapter = (_adapter *)rtw_netdev_priv(ndev);
-	struct security_priv *psecuritypriv = &padapter->securitypriv;
+	struct security_priv *psecuritypriv;
+
+	if (!padapter) {
+		/* Reachable asynchronously, via cfg80211's own deferred
+		 * cfg80211_event_work workqueue calling back into this op as
+		 * part of __cfg80211_disconnected()'s key cleanup -- confirmed
+		 * on real hardware as a NULL-pointer Oops (RIP in this
+		 * function), racing this driver's own rtw_disconnect() ndev
+		 * teardown that runs in response to the same disconnect.
+		 */
+		RTW_ERR("%s: called with no adapter for ndev %s\n",
+			__func__, ndev ? ndev->name : "(null)");
+		return 0;
+	}
+
+	psecuritypriv = &padapter->securitypriv;
 
 	if(mac_addr){
 		RTW_INFO(FUNC_NDEV_FMT" key_index=%d, addr=" MAC_FMT "\n", FUNC_NDEV_ARG(ndev), key_index, MAC_ARG(mac_addr));
@@ -2055,7 +2082,20 @@ static int cfg80211_rtw_set_default_key(struct wiphy *wiphy, struct net_device *
 )
 {
 	_adapter *padapter = (_adapter *)rtw_netdev_priv(ndev);
-	struct security_priv *psecuritypriv = &padapter->securitypriv;
+	struct security_priv *psecuritypriv;
+
+	if (!padapter) {
+		/* Same unguarded-adapter shape as cfg80211_rtw_del_key() above
+		 * -- see its comment. Not separately confirmed crashing, but
+		 * identical risk: a live cfg80211 op reachable outside a
+		 * direct ioctl call.
+		 */
+		RTW_ERR("%s: called with no adapter for ndev %s\n",
+			__func__, ndev ? ndev->name : "(null)");
+		return 0;
+	}
+
+	psecuritypriv = &padapter->securitypriv;
 
 #define SET_DEF_KEY_PARAM_FMT " key_index=%d"
 #define SET_DEF_KEY_PARAM_ARG , key_index

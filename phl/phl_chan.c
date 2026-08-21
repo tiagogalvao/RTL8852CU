@@ -221,10 +221,19 @@ rtw_phl_cmd_chg_op_chdef(struct rtw_wifi_role_t *wrole,
 )
 {
 	enum rtw_phl_status psts = RTW_PHL_STATUS_FAILURE;
-	struct phl_info_t *phl = wrole->phl_com->phl_priv;
-	void *drv = phl_to_drvpriv(phl);
+	struct phl_info_t *phl;
+	void *drv;
 	u32 param_len = sizeof(struct chg_opch_param);
-	struct chg_opch_param *param = _os_kmem_alloc(drv, param_len);
+	struct chg_opch_param *param;
+
+	if (!wrole || !wrole->phl_com || !rlink) {
+		PHL_ERR("%s: called with NULL wrole/phl_com/rlink\n", __func__);
+		goto _exit;
+	}
+
+	phl = wrole->phl_com->phl_priv;
+	drv = phl_to_drvpriv(phl);
+	param = _os_kmem_alloc(drv, param_len);
 
 	if (param == NULL) {
 		PHL_ERR("%s: alloc param failed!\n", __func__);
@@ -320,11 +329,26 @@ rtw_phl_cmd_set_ch_bw(struct rtw_wifi_role_t *wifi_role,
                       enum phl_cmd_type cmd_type,
                       u32 cmd_timeout)
 {
-	struct phl_info_t *phl_info = wifi_role->phl_com->phl_priv;
-	void *drv = wifi_role->phl_com->drv_priv;
+	struct phl_info_t *phl_info;
+	void *drv;
 	enum rtw_phl_status psts = RTW_PHL_STATUS_FAILURE;
 	struct setch_param *param = NULL;
 	u32 param_len;
+
+	if (!wifi_role || !wifi_role->phl_com || !rlink) {
+		/* Reachable via the legacy WEXT ioctl path (SIOCSIWFREQ ->
+		 * rtw_wx_set_freq -> set_bch_bwmode -> rtw_hw_set_ch_bw) with
+		 * a role/link that isn't (yet/anymore) valid, e.g. right
+		 * around an interface type switch. Previously this was an
+		 * unconditional NULL-pointer deref (kernel Oops, killing the
+		 * calling process) instead of a clean failure return.
+		 */
+		PHL_ERR("%s: called with NULL wifi_role/phl_com/rlink\n", __func__);
+		goto _exit;
+	}
+
+	phl_info = wifi_role->phl_com->phl_priv;
+	drv = wifi_role->phl_com->drv_priv;
 
 	if (cmd_type == PHL_CMD_DIRECTLY) {
 		psts = phl_set_ch_bw(phl_info, rlink->hw_band, chdef, rt_type);
@@ -367,7 +391,12 @@ _exit:
 u8 rtw_phl_get_cur_ch(struct rtw_wifi_role_t *wifi_role,
                       struct rtw_wifi_role_link_t *rlink)
 {
-	struct phl_info_t *phl_info = wifi_role->phl_com->phl_priv;
+	struct phl_info_t *phl_info;
+
+	if (!wifi_role || !wifi_role->phl_com || !rlink)
+		return 0; /* 0 is not a valid 802.11 channel number */
+
+	phl_info = wifi_role->phl_com->phl_priv;
 
 	return rtw_hal_get_cur_ch(phl_info->hal, rlink->hw_band);
 }
@@ -377,7 +406,12 @@ rtw_phl_get_cur_hal_chdef(struct rtw_wifi_role_t *wifi_role,
                           struct rtw_wifi_role_link_t *rlink,
                           struct rtw_chan_def *cur_chandef)
 {
-	struct phl_info_t *phl_info = wifi_role->phl_com->phl_priv;
+	struct phl_info_t *phl_info;
+
+	if (!wifi_role || !wifi_role->phl_com || !rlink)
+		return RTW_PHL_STATUS_FAILURE;
+
+	phl_info = wifi_role->phl_com->phl_priv;
 
 	rtw_hal_get_cur_chdef(phl_info->hal, rlink->hw_band, cur_chandef);
 	return RTW_PHL_STATUS_SUCCESS;

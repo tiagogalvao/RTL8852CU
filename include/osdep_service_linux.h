@@ -16,6 +16,13 @@
 #define __OSDEP_LINUX_SERVICE_H_
 
 #include <linux/version.h>
+#include <linux/string.h>
+
+#if LINUX_VERSION_CODE >= KERNEL_VERSION(4, 3, 0)
+#define rtw_strscpy(dest, src, size) strscpy(dest, src, size)
+#else
+#define rtw_strscpy(dest, src, size) strlcpy(dest, src, size)
+#endif
 #include <linux/spinlock.h>
 #include <linux/compiler.h>
 #include <linux/kernel.h>

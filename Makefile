@@ -900,6 +900,21 @@ export CC_STRIP = $(CROSS_COMPILE)strip
 endif
 
 ifneq ($(KERNELRELEASE),)
+ifneq ($(shell grep -w WIPHY_FLAG_SUPPORTS_5_10_MHZ $(srctree)/include/net/cfg80211.h),)
+EXTRA_CFLAGS += -DRTW_HAS_WIPHY_FLAG_SUPPORTS_5_10_MHZ
+endif
+ifneq ($(shell grep -A2 -F '(*mgmt_tx)' $(srctree)/include/net/cfg80211.h | grep -F 'u64 cookie'),)
+EXTRA_CFLAGS += -DRTW_CFG80211_MGMT_TX_COOKIE_VALUE
+endif
+ifneq ($(shell grep -A4 -F '(*remain_on_channel)' $(srctree)/include/net/cfg80211.h | grep -F 'u64 cookie'),)
+EXTRA_CFLAGS += -DRTW_CFG80211_ROC_COOKIE_VALUE
+endif
+ifneq ($(shell grep -F '(*add_key)' $(srctree)/include/net/cfg80211.h | grep -F 'struct wireless_dev'),)
+EXTRA_CFLAGS += -DRTW_CFG80211_KEY_WDEV
+endif
+ifneq ($(shell grep -A1 -F '(*get_station)' $(srctree)/include/net/cfg80211.h | grep -F 'struct wireless_dev'),)
+EXTRA_CFLAGS += -DRTW_CFG80211_STATION_WDEV
+endif
 ########### COMMON #################################
 include $(src)/common.mk
 

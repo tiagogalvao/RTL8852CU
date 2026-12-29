@@ -1667,7 +1667,12 @@ exit:
 	return ret;
 }
 
-static int cfg80211_rtw_add_key(struct wiphy *wiphy, struct net_device *ndev
+static int cfg80211_rtw_add_key(struct wiphy *wiphy,
+#ifdef RTW_CFG80211_KEY_WDEV
+	struct wireless_dev *wdev
+#else
+	struct net_device *ndev
+#endif
 #if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 1, 0) || defined(CONFIG_ACK_5_15_LTS_KERNEL)
 	, int link_id
 #endif
@@ -1675,6 +1680,12 @@ static int cfg80211_rtw_add_key(struct wiphy *wiphy, struct net_device *ndev
 	, bool pairwise
 	, const u8 *mac_addr, struct key_params *params)
 {
+#ifdef RTW_CFG80211_KEY_WDEV
+	struct net_device *ndev = wdev->netdev;
+
+	if (!ndev)
+		return -ENODEV;
+#endif
 	char *alg_name;
 	u32 param_len;
 	struct ieee_param *param = NULL;
@@ -1781,7 +1792,7 @@ static int cfg80211_rtw_add_key(struct wiphy *wiphy, struct net_device *ndev
 		goto addkey_end;
 	}
 
-	strncpy((char *)param->u.crypt.alg, alg_name, IEEE_CRYPT_ALG_NAME_LEN);
+	rtw_strscpy((char *)param->u.crypt.alg, alg_name, IEEE_CRYPT_ALG_NAME_LEN);
 
 
 	if (!mac_addr || is_broadcast_ether_addr(mac_addr)
@@ -1840,7 +1851,12 @@ addkey_end:
 
 }
 
-static int cfg80211_rtw_get_key(struct wiphy *wiphy, struct net_device *ndev
+static int cfg80211_rtw_get_key(struct wiphy *wiphy,
+#ifdef RTW_CFG80211_KEY_WDEV
+	struct wireless_dev *wdev
+#else
+	struct net_device *ndev
+#endif
 #if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 1, 0) || defined(CONFIG_ACK_5_15_LTS_KERNEL)
 	, int link_id
 #endif
@@ -1849,6 +1865,12 @@ static int cfg80211_rtw_get_key(struct wiphy *wiphy, struct net_device *ndev
 	, const u8 *mac_addr, void *cookie
 	, void (*callback)(void *cookie, struct key_params *))
 {
+#ifdef RTW_CFG80211_KEY_WDEV
+	struct net_device *ndev = wdev->netdev;
+
+	if (!ndev)
+		return -ENODEV;
+#endif
 #define GET_KEY_PARAM_FMT_S " keyid=%d"
 #define GET_KEY_PARAM_ARG_S , keyid
 	#define GET_KEY_PARAM_FMT_2_6_37 ", pairwise=%d"
@@ -1857,8 +1879,8 @@ static int cfg80211_rtw_get_key(struct wiphy *wiphy, struct net_device *ndev
 #define GET_KEY_PARAM_ARG_E , mac_addr
 
 	_adapter *adapter = (_adapter *)rtw_netdev_priv(ndev);
-	struct security_priv *sec = &adapter->securitypriv;
-	struct sta_priv *stapriv = &adapter->stapriv;
+	struct security_priv *sec;
+	struct sta_priv *stapriv;
 	struct sta_info *sta = NULL;
 	u32 cipher = _NO_PRIVACY_;
 	union Keytype *key = NULL;
@@ -1871,10 +1893,16 @@ static int cfg80211_rtw_get_key(struct wiphy *wiphy, struct net_device *ndev
 	int ret = -ENOENT;
 
 	/* ToDo CONFIG_RTW_MLD: [currently primary link only] */
-	struct _ADAPTER_LINK *adapter_link = GET_PRIMARY_LINK(adapter);
-	struct link_security_priv *lsec = &adapter_link->securitypriv;
+	struct _ADAPTER_LINK *adapter_link;
+	struct link_security_priv *lsec;
 
+	if (!adapter)
+		return -ENODEV;
 
+	sec = &adapter->securitypriv;
+	stapriv = &adapter->stapriv;
+	adapter_link = GET_PRIMARY_LINK(adapter);
+	lsec = &adapter_link->securitypriv;
 #if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 1, 0) || defined(CONFIG_ACK_5_15_LTS_KERNEL)
 	RTW_INFO(FUNC_NDEV_FMT" link_id=%d\n", FUNC_NDEV_ARG(ndev), link_id);
 #endif
@@ -2032,12 +2060,23 @@ exit:
 	return ret;
 }
 
-static int cfg80211_rtw_del_key(struct wiphy *wiphy, struct net_device *ndev
+static int cfg80211_rtw_del_key(struct wiphy *wiphy,
+#ifdef RTW_CFG80211_KEY_WDEV
+	struct wireless_dev *wdev
+#else
+	struct net_device *ndev
+#endif
 #if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 1, 0) || defined(CONFIG_ACK_5_15_LTS_KERNEL)
 	, int link_id
 #endif
 	, u8 key_index, bool pairwise, const u8 *mac_addr)
 {
+#ifdef RTW_CFG80211_KEY_WDEV
+	struct net_device *ndev = wdev->netdev;
+
+	if (!ndev)
+		return -ENODEV;
+#endif
 	_adapter *padapter = (_adapter *)rtw_netdev_priv(ndev);
 	struct security_priv *psecuritypriv;
 
@@ -2133,12 +2172,23 @@ static int cfg80211_rtw_set_default_key(struct wiphy *wiphy, struct net_device *
 
 }
 
-int cfg80211_rtw_set_default_mgmt_key(struct wiphy *wiphy, struct net_device *ndev
+int cfg80211_rtw_set_default_mgmt_key(struct wiphy *wiphy,
+#ifdef RTW_CFG80211_KEY_WDEV
+	struct wireless_dev *wdev
+#else
+	struct net_device *ndev
+#endif
 #if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 1, 0) || defined(CONFIG_ACK_5_15_LTS_KERNEL)
 	, int link_id
 #endif
 	, u8 key_index)
 {
+#ifdef RTW_CFG80211_KEY_WDEV
+	struct net_device *ndev = wdev->netdev;
+
+	if (!ndev)
+		return -ENODEV;
+#endif
 #define SET_DEF_KEY_PARAM_FMT " key_index=%d"
 #define SET_DEF_KEY_PARAM_ARG , key_index
 
@@ -2346,14 +2396,29 @@ static void sta_set_rate_info(_adapter *adapter, struct rate_info *rinfo,
 }
 
 static int cfg80211_rtw_get_station(struct wiphy *wiphy,
+
+#ifdef RTW_CFG80211_STATION_WDEV
+	struct wireless_dev *wdev,
+#else
 	struct net_device *ndev,
+#endif
 	const u8 *mac,
 	struct station_info *sinfo)
 {
+#ifdef RTW_CFG80211_STATION_WDEV
+	struct net_device *ndev = wdev->netdev;
+
+	if (!ndev)
+		return -ENODEV;
+#endif
 	int ret = 0;
 	u8 bw, sgi;
 	u16 rtw_rate_idx;
 	_adapter *padapter = (_adapter *)rtw_netdev_priv(ndev);
+
+	if (!padapter)
+		return -ENODEV;
+
 	struct mlme_priv *pmlmepriv = &padapter->mlmepriv;
 	struct sta_info *psta = NULL;
 	struct sta_priv *pstapriv = &padapter->stapriv;
@@ -4033,6 +4098,10 @@ int rtw_connect(struct wiphy *wiphy, struct net_device *ndev,
 	/* u8 matched_by_bssid=_FALSE; */
 	/* u8 matched_by_ssid=_FALSE; */
 	_adapter *padapter = (_adapter *)rtw_netdev_priv(ndev);
+
+	if (!padapter)
+		return -ENODEV;
+
 	struct security_priv *psecuritypriv = &padapter->securitypriv;
 	struct rtw_wdev_priv *pwdev_priv = adapter_wdev_data(padapter);
 	struct mlme_priv *pmlmepriv = &(padapter->mlmepriv);
@@ -4169,6 +4238,10 @@ int rtw_disconnect(struct wiphy *wiphy, struct net_device *ndev,
 {
 	_adapter *padapter = (_adapter *)rtw_netdev_priv(ndev);
 
+	if (!padapter)
+		return -ENODEV;
+
+
 	RTW_INFO(FUNC_NDEV_FMT" - Start to Disconnect\n", FUNC_NDEV_ARG(ndev));
 
 #if (RTW_CFG80211_BLOCK_STA_DISCON_EVENT & RTW_CFG80211_BLOCK_DISCON_WHEN_DISCONNECT)
@@ -4294,6 +4367,10 @@ static int cfg80211_rtw_set_power_mgmt(struct wiphy *wiphy,
 				       bool enabled, int timeout)
 {
 	_adapter *padapter = (_adapter *)rtw_netdev_priv(ndev);
+
+	if (!padapter)
+		return -ENODEV;
+
 	struct rtw_wdev_priv *rtw_wdev_priv = adapter_wdev_data(padapter);
 #ifdef CONFIG_POWER_SAVE
 #ifdef CONFIG_RTW_LPS
@@ -4325,10 +4402,8 @@ static int cfg80211_rtw_set_power_mgmt(struct wiphy *wiphy,
 	return 0;
 }
 
-static void _rtw_set_pmksa(struct net_device *ndev,
-	u8 *bssid, u8 *pmkid)
+static void _rtw_set_pmksa(_adapter *padapter, const u8 *bssid, const u8 *pmkid)
 {
-	_adapter *padapter = (_adapter *)rtw_netdev_priv(ndev);
 	struct security_priv *psecuritypriv = &padapter->securitypriv;
 	u8 index, blInserted = _FALSE;
 
@@ -4355,7 +4430,7 @@ static void _rtw_set_pmksa(struct net_device *ndev,
 
 		psecuritypriv->PMKIDList[psecuritypriv->PMKIDIndex].bUsed = _TRUE;
 		psecuritypriv->PMKIDIndex++ ;
-		if (psecuritypriv->PMKIDIndex == 16)
+		if (psecuritypriv->PMKIDIndex == NUM_PMKID_CACHE)
 			psecuritypriv->PMKIDIndex = 0;
 	}
 }
@@ -4366,18 +4441,24 @@ static int cfg80211_rtw_set_pmksa(struct wiphy *wiphy,
 {
 	u8	index, blInserted = _FALSE;
 	_adapter *padapter = (_adapter *)rtw_netdev_priv(ndev);
+
+	if (!padapter)
+		return -ENODEV;
+
 	struct mlme_priv *mlme = &padapter->mlmepriv;
 	struct security_priv	*psecuritypriv = &padapter->securitypriv;
 	u8	strZeroMacAddress[ETH_ALEN] = { 0x00 };
 	bool sae_auth = rtw_sec_chk_auth_type(padapter, MLME_AUTHTYPE_SAE);
 
-	RTW_INFO(FUNC_NDEV_FMT" "MAC_FMT" "KEY_FMT"\n", FUNC_NDEV_ARG(ndev)
-		, MAC_ARG(pmksa->bssid), KEY_ARG(pmksa->pmkid));
+	if (!pmksa->bssid)
+		return -EOPNOTSUPP;
 
-	if (_rtw_memcmp((u8 *)pmksa->bssid, strZeroMacAddress, ETH_ALEN) == _TRUE)
+	RTW_INFO(FUNC_NDEV_FMT" "MAC_FMT"\n", FUNC_NDEV_ARG(ndev), MAC_ARG(pmksa->bssid));
+
+	if (!pmksa->pmkid || _rtw_memcmp((u8 *)pmksa->bssid, strZeroMacAddress, ETH_ALEN) == _TRUE)
 		return -EINVAL;
 
-	_rtw_set_pmksa(ndev, (u8 *)pmksa->bssid, (u8 *)pmksa->pmkid);
+	_rtw_set_pmksa(padapter, pmksa->bssid, pmksa->pmkid);
 
 	if (sae_auth &&
 		(psecuritypriv->extauth_status == WLAN_STATUS_SUCCESS)) {
@@ -4394,10 +4475,16 @@ static int cfg80211_rtw_del_pmksa(struct wiphy *wiphy,
 {
 	u8	index, bMatched = _FALSE;
 	_adapter *padapter = (_adapter *)rtw_netdev_priv(ndev);
+
+	if (!padapter)
+		return -ENODEV;
+
 	struct security_priv	*psecuritypriv = &padapter->securitypriv;
 
-	RTW_INFO(FUNC_NDEV_FMT" "MAC_FMT" "KEY_FMT"\n", FUNC_NDEV_ARG(ndev)
-		, MAC_ARG(pmksa->bssid), KEY_ARG(pmksa->pmkid));
+	if (!pmksa->bssid)
+		return -EOPNOTSUPP;
+
+	RTW_INFO(FUNC_NDEV_FMT" "MAC_FMT"\n", FUNC_NDEV_ARG(ndev), MAC_ARG(pmksa->bssid));
 
 	for (index = 0 ; index < NUM_PMKID_CACHE; index++) {
 		if (_rtw_memcmp(psecuritypriv->PMKIDList[index].Bssid, (u8 *)pmksa->bssid, ETH_ALEN) == _TRUE) {
@@ -4424,6 +4511,10 @@ static int cfg80211_rtw_flush_pmksa(struct wiphy *wiphy,
 				    struct net_device *ndev)
 {
 	_adapter *padapter = (_adapter *)rtw_netdev_priv(ndev);
+
+	if (!padapter)
+		return -ENODEV;
+
 	struct security_priv	*psecuritypriv = &padapter->securitypriv;
 
 	RTW_INFO(FUNC_NDEV_FMT"\n", FUNC_NDEV_ARG(ndev));
@@ -4433,6 +4524,12 @@ static int cfg80211_rtw_flush_pmksa(struct wiphy *wiphy,
 
 	return 0;
 }
+
+#ifdef RTW_CFG80211_STATION_WDEV
+#define RTW_STA_DEVICE(ndev) ((ndev)->ieee80211_ptr)
+#else
+#define RTW_STA_DEVICE(ndev) (ndev)
+#endif
 
 #ifdef CONFIG_AP_MODE
 void rtw_cfg80211_indicate_sta_assoc(_adapter *padapter, u8 *pmgmt_frame, uint frame_len)
@@ -4463,7 +4560,7 @@ void rtw_cfg80211_indicate_sta_assoc(_adapter *padapter, u8 *pmgmt_frame, uint f
 		sinfo.filled = STATION_INFO_ASSOC_REQ_IES;
 		sinfo.assoc_req_ies = pmgmt_frame + WLAN_HDR_A3_LEN + ie_offset;
 		sinfo.assoc_req_ies_len = frame_len - WLAN_HDR_A3_LEN - ie_offset;
-		cfg80211_new_sta(ndev, get_addr2_ptr(pmgmt_frame), &sinfo, GFP_ATOMIC);
+		cfg80211_new_sta(RTW_STA_DEVICE(ndev), get_addr2_ptr(pmgmt_frame), &sinfo, GFP_ATOMIC);
 	}
 #else /* defined(RTW_USE_CFG80211_STA_EVENT) */
 	channel = pmlmeext->chandef.chan;
@@ -4511,7 +4608,7 @@ void rtw_cfg80211_indicate_sta_disassoc(_adapter *padapter, const u8 *da, unsign
 	RTW_INFO(FUNC_ADPT_FMT"\n", FUNC_ADPT_ARG(padapter));
 
 #if defined(RTW_USE_CFG80211_STA_EVENT)
-	cfg80211_del_sta(ndev, da, GFP_ATOMIC);
+	cfg80211_del_sta(RTW_STA_DEVICE(ndev), da, GFP_ATOMIC);
 #else /* defined(RTW_USE_CFG80211_STA_EVENT) */
 	channel = padapter_link->mlmeext.chandef.chan;
 	band = padapter_link->mlmeext.chandef.chan;
@@ -4766,7 +4863,7 @@ static int rtw_cfg80211_add_monitor_if(_adapter *padapter, char *name, struct ne
 	}
 
 	mon_ndev->type = ARPHRD_IEEE80211_RADIOTAP;
-	strncpy(mon_ndev->name, name, IFNAMSIZ);
+	rtw_strscpy(mon_ndev->name, name, IFNAMSIZ);
 	mon_ndev->name[IFNAMSIZ - 1] = 0;
 	mon_ndev->priv_destructor = rtw_ndev_destructor;
 
@@ -5504,12 +5601,27 @@ void dump_station_parameters(void *sel, struct wiphy *wiphy, const struct statio
 #endif /* DBG_RTW_CFG80211_STA_PARAM */
 }
 
-static int	cfg80211_rtw_add_station(struct wiphy *wiphy, struct net_device *ndev,
+static int	cfg80211_rtw_add_station(struct wiphy *wiphy,
+#ifdef RTW_CFG80211_STATION_WDEV
+	struct wireless_dev *wdev,
+#else
+	struct net_device *ndev,
+#endif
 	const u8 *mac,
 	struct station_parameters *params)
 {
+#ifdef RTW_CFG80211_STATION_WDEV
+	struct net_device *ndev = wdev->netdev;
+
+	if (!ndev)
+		return -ENODEV;
+#endif
 	int ret = 0;
 	_adapter *padapter = (_adapter *)rtw_netdev_priv(ndev);
+
+	if (!padapter)
+		return -ENODEV;
+
 #if defined(CONFIG_TDLS) || defined(CONFIG_RTW_MESH)
 	struct sta_priv *pstapriv = &padapter->stapriv;
 #endif
@@ -5654,7 +5766,7 @@ release_plink_ctl:
 
 			/* indicate new sta */
 			_rtw_memset(&sinfo, 0, sizeof(sinfo));
-			cfg80211_new_sta(ndev, mac, &sinfo, GFP_ATOMIC);
+			cfg80211_new_sta(RTW_STA_DEVICE(ndev), mac, &sinfo, GFP_ATOMIC);
 		}
 		goto exit;
 	}
@@ -5697,16 +5809,31 @@ exit:
 	return ret;
 }
 
-static int	cfg80211_rtw_del_station(struct wiphy *wiphy, struct net_device *ndev,
+static int	cfg80211_rtw_del_station(struct wiphy *wiphy,
+#ifdef RTW_CFG80211_STATION_WDEV
+	struct wireless_dev *wdev,
+#else
+	struct net_device *ndev,
+#endif
 	struct station_del_parameters *params
 )
 {
+#ifdef RTW_CFG80211_STATION_WDEV
+	struct net_device *ndev = wdev->netdev;
+
+	if (!ndev)
+		return -ENODEV;
+#endif
 	int ret = 0;
 	_list	*phead, *plist;
 	u8 updated = _FALSE;
 	const u8 *target_mac;
 	struct sta_info *psta = NULL;
 	_adapter *padapter = (_adapter *)rtw_netdev_priv(ndev);
+
+	if (!padapter)
+		return -ENODEV;
+
 	struct mlme_priv *pmlmepriv = &(padapter->mlmepriv);
 	struct sta_priv *pstapriv = &padapter->stapriv;
 	u8 subtype = 0;
@@ -5845,11 +5972,26 @@ static int	cfg80211_rtw_del_station(struct wiphy *wiphy, struct net_device *ndev
 }
 
 static int cfg80211_rtw_change_station(struct wiphy *wiphy,
+
+#ifdef RTW_CFG80211_STATION_WDEV
+	struct wireless_dev *wdev,
+#else
 	struct net_device *ndev,
+#endif
 	const u8 *mac,
 	struct station_parameters *params)
 {
+#ifdef RTW_CFG80211_STATION_WDEV
+	struct net_device *ndev = wdev->netdev;
+
+	if (!ndev)
+		return -ENODEV;
+#endif
 	_adapter *adapter = (_adapter *)rtw_netdev_priv(ndev);
+
+	if (!adapter)
+		return -ENODEV;
+
 	int ret = 0;
 
 	RTW_INFO(FUNC_ADPT_FMT" mac:"MAC_FMT"\n", FUNC_ADPT_ARG(adapter), MAC_ARG(mac));
@@ -5906,13 +6048,28 @@ struct sta_info *rtw_sta_info_get_by_idx(struct sta_priv *pstapriv, const int id
 	return psta;
 }
 
-static int	cfg80211_rtw_dump_station(struct wiphy *wiphy, struct net_device *ndev,
+static int	cfg80211_rtw_dump_station(struct wiphy *wiphy,
+#ifdef RTW_CFG80211_STATION_WDEV
+	struct wireless_dev *wdev,
+#else
+	struct net_device *ndev,
+#endif
 		int idx, u8 *mac, struct station_info *sinfo)
 {
+#ifdef RTW_CFG80211_STATION_WDEV
+	struct net_device *ndev = wdev->netdev;
+
+	if (!ndev)
+		return -ENODEV;
+#endif
 #define DBG_DUMP_STATION 0
 
 	int ret = 0;
 	_adapter *padapter = (_adapter *)rtw_netdev_priv(ndev);
+
+	if (!padapter)
+		return -ENODEV;
+
 	struct sta_priv *pstapriv = &padapter->stapriv;
 	struct sta_info *psta = NULL;
 #ifdef CONFIG_RTW_MESH
@@ -7525,15 +7682,21 @@ static inline bool chk_is_p2p_device(_adapter *adapter, struct wireless_dev *wde
 static s32 cfg80211_rtw_remain_on_channel(struct wiphy *wiphy,
 	struct wireless_dev *wdev,
 	struct ieee80211_channel *channel,
-	unsigned int duration, u64 *cookie)
+	unsigned int duration,
+#ifdef RTW_CFG80211_ROC_COOKIE_VALUE
+	u64 cookie, const u8 *rx_addr)
 {
+#else
+	u64 *cookie_out)
+{
+	u64 cookie;
+#endif
 	s32 err = 0;
 	u8 remain_ch = (u8) rtw_freq2ch(channel->center_freq);
 	enum band_type ro_band = nl80211_band_to_rtw_band(channel->band);
 	_adapter *padapter = NULL;
 	struct registry_priv  *pregistrypriv = NULL;
 	//struct rtw_wdev_priv *pwdev_priv;
-	struct cfg80211_roch_info *pcfg80211_rochinfo;
 	struct back_op_param bkop_parm;
 	u8 lidx;
 	struct _ADAPTER_LINK *padapter_link = NULL;
@@ -7552,7 +7715,6 @@ static s32 cfg80211_rtw_remain_on_channel(struct wiphy *wiphy,
 	else
 		return -EINVAL;
 	pregistrypriv = &padapter->registrypriv;
-	pcfg80211_rochinfo = &padapter->cfg80211_rochinfo;
 
 #ifndef CONFIG_CFG80211_REPORT_PROBE_REQ
 #ifdef CONFIG_P2P
@@ -7582,11 +7744,14 @@ static s32 cfg80211_rtw_remain_on_channel(struct wiphy *wiphy,
 		}
 	}
 
-	*cookie = ATOMIC_INC_RETURN(&pcfg80211_rochinfo->ro_ch_cookie_gen);
+#ifndef RTW_CFG80211_ROC_COOKIE_VALUE
+	cookie = ATOMIC_INC_RETURN(&padapter->cfg80211_rochinfo.ro_ch_cookie_gen);
+	*cookie_out = cookie;
+#endif
 
 	RTW_INFO(FUNC_ADPT_FMT"%s ch:%u duration:%d, cookie:0x%llx\n"
 		, FUNC_ADPT_ARG(padapter), wdev == wiphy_to_pd_wdev(wiphy) ? " PD" : ""
-		, remain_ch, duration, *cookie);
+		, remain_ch, duration, cookie);
 
 	if (rtw_chset_search_bch(adapter_to_chset(padapter), ro_band, remain_ch) < 0) {
 		RTW_WARN(FUNC_ADPT_FMT" invalid ch:%u\n", FUNC_ADPT_ARG(padapter), remain_ch);
@@ -7617,7 +7782,7 @@ static s32 cfg80211_rtw_remain_on_channel(struct wiphy *wiphy,
 	if(0)
 		RTW_INFO("%s bkop_parm.off_ch_ext_dur=%u\n", __func__, bkop_parm.off_ch_ext_dur);
 
-	rtw_phl_remain_on_ch_cmd(padapter, *cookie, wdev,
+	rtw_phl_remain_on_ch_cmd(padapter, cookie, wdev,
 		channel, channel_type, duration, &bkop_parm);
 
 	return 0;
@@ -7628,8 +7793,15 @@ static s32 cfg80211_rtw_remain_on_channel(struct wiphy *wiphy,
 static s32 cfg80211_rtw_remain_on_channel(struct wiphy *wiphy,
 	struct wireless_dev *wdev,
 	struct ieee80211_channel *channel,
-	unsigned int duration, u64 *cookie)
+	unsigned int duration,
+#ifdef RTW_CFG80211_ROC_COOKIE_VALUE
+	u64 cookie, const u8 *rx_addr)
 {
+#else
+	u64 *cookie_out)
+{
+	u64 cookie;
+#endif
 	s32 err = 0;
 	u8 remain_ch = (u8) rtw_freq2ch(channel->center_freq);
 	_adapter *padapter = NULL;
@@ -7659,11 +7831,14 @@ static s32 cfg80211_rtw_remain_on_channel(struct wiphy *wiphy,
 	is_p2p_find = (duration < (pwdinfo->ext_listen_interval)) ? _TRUE : _FALSE;
 #endif
 
-	*cookie = ATOMIC_INC_RETURN(&pcfg80211_wdinfo->ro_ch_cookie_gen);
+#ifndef RTW_CFG80211_ROC_COOKIE_VALUE
+	cookie = ATOMIC_INC_RETURN(&pcfg80211_wdinfo->ro_ch_cookie_gen);
+	*cookie_out = cookie;
+#endif
 
 	RTW_INFO(FUNC_ADPT_FMT"%s ch:%u duration:%d, cookie:0x%llx\n"
 		, FUNC_ADPT_ARG(padapter), wdev == wiphy_to_pd_wdev(wiphy) ? " PD" : ""
-		, remain_ch, duration, *cookie);
+		, remain_ch, duration, cookie);
 
 	if (rtw_chset_search_ch(adapter_to_chset(padapter), remain_ch) < 0) {
 		RTW_WARN(FUNC_ADPT_FMT" invalid ch:%u\n", FUNC_ADPT_ARG(padapter), remain_ch);
@@ -7741,10 +7916,10 @@ static s32 cfg80211_rtw_remain_on_channel(struct wiphy *wiphy,
 	_rtw_memcpy(&pcfg80211_wdinfo->remain_on_ch_channel, channel, sizeof(struct ieee80211_channel));
 	pcfg80211_wdinfo->restore_channel = rtw_get_oper_ch(padapter);
 
-	p2p_roch_cmd(padapter, *cookie, wdev, channel, pcfg80211_wdinfo->remain_on_ch_type,
+	p2p_roch_cmd(padapter, cookie, wdev, channel, pcfg80211_wdinfo->remain_on_ch_type,
 		duration, RTW_CMDF_WAIT_ACK);
 
-	rtw_cfg80211_ready_on_channel(wdev, *cookie, channel, channel_type, duration, GFP_KERNEL);
+	rtw_cfg80211_ready_on_channel(wdev, cookie, channel, channel_type, duration, GFP_KERNEL);
 exit:
 	return err;
 }
@@ -8061,8 +8236,14 @@ u8 rtw_mgnt_tx_handler(_adapter *adapter, u8 *buf)
 static int cfg80211_rtw_mgmt_tx(struct wiphy *wiphy,
 	struct wireless_dev *wdev,
 	struct cfg80211_mgmt_tx_params *params,
-	u64 *cookie)
+#ifdef RTW_CFG80211_MGMT_TX_COOKIE_VALUE
+	u64 cookie)
 {
+#else
+	u64 *cookie_out)
+{
+	u64 cookie;
+#endif
 	struct ieee80211_channel *chan = params->chan;
 	const u8 *buf = params->buf;
 	size_t len = params->len;
@@ -8122,9 +8303,10 @@ static int cfg80211_rtw_mgmt_tx(struct wiphy *wiphy,
 
 	dvobj = adapter_to_dvobj(padapter);
 	pwdev_priv = adapter_wdev_data(padapter);
-
-	/* cookie generation */
-	*cookie = pwdev_priv->mgmt_tx_cookie++;
+#ifndef RTW_CFG80211_MGMT_TX_COOKIE_VALUE
+	cookie = pwdev_priv->mgmt_tx_cookie++;
+	*cookie_out = cookie;
+#endif
 
 #ifdef CONFIG_DEBUG_CFG80211
 	RTW_INFO(FUNC_ADPT_FMT"%s len=%zu, ch=%d"
@@ -8134,7 +8316,7 @@ static int cfg80211_rtw_mgmt_tx(struct wiphy *wiphy,
 #endif /* CONFIG_DEBUG_CFG80211 */
 
 	/* indicate ack before issue frame to avoid racing with rsp frame */
-	rtw_cfg80211_mgmt_tx_status(wdev, *cookie, buf, len, ack, GFP_KERNEL);
+	rtw_cfg80211_mgmt_tx_status(wdev, cookie, buf, len, ack, GFP_KERNEL);
 
 	frame_styp = le16_to_cpu(((struct rtw_ieee80211_hdr_3addr *)buf)->frame_ctl) & IEEE80211_FCTL_STYPE;
 	if (IEEE80211_STYPE_PROBE_RESP == frame_styp) {
@@ -10505,7 +10687,7 @@ static int rtw_cfg80211_init_wiphy(_adapter *adapter, struct wiphy *wiphy)
 	wiphy->features |= NL80211_FEATURE_SCAN_RANDOM_MAC_ADDR;
 #endif /* CONFIG_RTW_SCAN_RAND */
 
-#ifdef CONFIG_WIFI_MONITOR
+#if defined(CONFIG_WIFI_MONITOR) && defined(RTW_HAS_WIPHY_FLAG_SUPPORTS_5_10_MHZ)
 	/* Currently only for Monitor debugging */
 	wiphy->flags |= WIPHY_FLAG_SUPPORTS_5_10_MHZ;
 #endif
@@ -10683,6 +10865,10 @@ void rtw_cfg80211_external_auth_status(struct wiphy *wiphy, struct net_device *d
 	struct rtw_external_auth_params *params)
 {
 	_adapter *padapter = (_adapter *)rtw_netdev_priv(dev);
+
+	if (!padapter)
+		return;
+
 	struct security_priv *psecuritypriv = &padapter->securitypriv;
 	struct sta_priv *pstapriv = &padapter->stapriv;
 	struct sta_info	*psta = NULL;
@@ -10694,8 +10880,7 @@ void rtw_cfg80211_external_auth_status(struct wiphy *wiphy, struct net_device *d
 	RTW_INFO("SAE: action: %u, status: %u\n", params->action, params->status);
 	if (params->status == WLAN_STATUS_SUCCESS) {
 		RTW_INFO("bssid: "MAC_FMT"\n", MAC_ARG(params->bssid));
-		RTW_INFO("SSID: [%s]\n",
-			((params->ssid.ssid_len == 0) ? "" : (char *)params->ssid.ssid));
+		RTW_INFO("SSID: [%.*s]\n", (int)params->ssid.ssid_len, params->ssid.ssid);
 		RTW_INFO("suite: 0x%08x\n", params->key_mgmt_suite);
 	}
 
@@ -10709,9 +10894,8 @@ void rtw_cfg80211_external_auth_status(struct wiphy *wiphy, struct net_device *d
 		psta->state |= WIFI_FW_AUTH_SUCCESS;
 		psta->expire_to = padapter->stapriv.assoc_to;
 
-		/* ToDo: Kernel v5.1 pmkid is pointer */
-		/* RTW_INFO_DUMP("PMKID:", params->pmkid, PMKID_LEN); */
-		_rtw_set_pmksa(dev, params->bssid, params->pmkid);
+		if (params->pmkid)
+			_rtw_set_pmksa(padapter, params->bssid, params->pmkid);
 
 		_rtw_spinlock_bh(&psta->lock);
 		if ((psta->auth_len != 0) && (psta->pauth_frame != NULL)) {
